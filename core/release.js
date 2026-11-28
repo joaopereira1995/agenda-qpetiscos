@@ -1,1 +1,1 @@
-window.qpRelease={version:"0.10.12",changes:["O resumo diário na Central de Notificações apresenta a data em destaque, os totais e os serviços em cartões legíveis, sem informação repetida.","O espaçamento entre notificações e o resumo Android mantêm-se inalterados."]};
+window.qpRelease={version:"0.10.13",changes:["As reservas podem ter uma mesa opcional, escolhida no formulário com os mesmos controlos do número de pessoas.","O número da mesa é apresentado na Agenda, no Serviço, na lista de Eventos e no widget Android, apenas quando atribuído."]};

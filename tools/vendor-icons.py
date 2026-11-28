@@ -20,7 +20,7 @@ def path_data(e):
  raise ValueError('Unsupported SVG element: '+t)
 with tarfile.open(sys.argv[1],'r:gz') as tf:
  def read(name): return tf.extractfile(name).read()
- icons={k:ET.fromstring(read(f'package/icons/{v}.svg')) for k,v in aliases.items()}
+ icons={k:ET.fromstring((root/'tools/icons'/f'{v[6:]}.svg').read_bytes() if v.startswith('local:') else read(f'package/icons/{v}.svg')) for k,v in aliases.items()}
  def markup(e): return '<'+tag(e)+' '+ ' '.join(f'{k}="{html.escape(v,quote=True)}"' for k,v in e.attrib.items())+'/>'
  data={k:''.join(markup(e) for e in v if tag(e) in ('path','circle','rect','line','polyline','polygon','ellipse')) for k,v in icons.items()}
  if not all(data.values()): raise ValueError('Empty icon')
@@ -28,12 +28,12 @@ with tarfile.open(sys.argv[1],'r:gz') as tf:
  license_names=[m.name for m in tf.getmembers() if m.name.lower() in ('package/license','package/license.md','package/license.txt')]
  if not license_names: raise ValueError('Missing Lucide license')
  (root/'assets/vendor/LUCIDE-LICENSE.txt').write_bytes(read(license_names[0]))
- native={'widget_calendar':'calendarPlain','widget_collapse':'chevronUp','widget_expand':'chevronDown','widget_moon':'moon','widget_next':'chevron','widget_pending':'pending','widget_plus':'plus','widget_prev':'prev','widget_refresh':'refresh','widget_sun':'sun','widget_trash':'trash','widget_users':'users','widget_warning':'warning','widget_wifi':'wifi','push_alarm':'alarm','push_bag':'bag','push_check':'success','push_clock':'clock','push_edit':'edit','push_note':'note','push_undo':'undo','push_user':'user'}
+ native={'widget_table_badge':'tableBadge','widget_calendar':'calendarPlain','widget_collapse':'chevronUp','widget_expand':'chevronDown','widget_moon':'moon','widget_next':'chevron','widget_pending':'pending','widget_plus':'plus','widget_prev':'prev','widget_refresh':'refresh','widget_sun':'sun','widget_trash':'trash','widget_users':'users','widget_warning':'warning','widget_wifi':'wifi','push_alarm':'alarm','push_bag':'bag','push_check':'success','push_clock':'clock','push_edit':'edit','push_note':'note','push_undo':'undo','push_user':'user'}
  for filename,key in native.items():
   a=lambda k:'{'+ns+'}'+k
   vector=ET.Element('vector',{a('width'):'24dp',a('height'):'24dp',a('viewportWidth'):'24',a('viewportHeight'):'24'})
   for e in icons[key]:
    if tag(e) not in ('path','circle','rect','line','polyline','polygon','ellipse'):continue
-   ET.SubElement(vector,'path',{a('pathData'):path_data(e),a('fillColor'):'@android:color/transparent',a('strokeColor'):'#ffffff',a('strokeWidth'):'2',a('strokeLineCap'):'round',a('strokeLineJoin'):'round'})
+   ET.SubElement(vector,'path',{a('pathData'):path_data(e),a('fillColor'):'@android:color/transparent',a('strokeColor'):'#ffffff',a('strokeWidth'):'1.05' if key=='tableBadge' else '2',a('strokeLineCap'):'round',a('strokeLineJoin'):'round'})
   ET.ElementTree(vector).write(root/f'android-app/app/src/main/res/drawable/ic_{filename}.xml',encoding='utf-8',xml_declaration=True)
  print(f'Vendored {len(data)} official Lucide glyphs and {len(native)} Android vectors.')

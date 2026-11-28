@@ -52,5 +52,6 @@
   "activity": "activity",
   "fileText": "file-text",
   "wifiOn": "wifi",
-  "database": "database"
+  "database": "database",
+  "tableBadge": "local:table-badge"
 }

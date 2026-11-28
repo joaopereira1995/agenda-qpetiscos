@@ -273,3 +273,14 @@ html.qp-app-settings:not(.qp-test) #qpVersionFields{display:none}html.qp-app-set
 #notificationList .summaryNotice .qpSummaryNoticeTile svg,#notificationList .summaryNotice .qpSummaryNoticeRow svg,#notificationList .summaryNotice .qpSummaryNoticeEmpty svg{width:18px;height:18px;flex:none;color:var(--accent)}
 #notificationList .summaryNotice .qpSummaryNoticeEmpty{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--bg);border-radius:9px;padding:12px;color:var(--fg)}
 @media(max-width:360px){#notificationList .summaryNotice .qpSummaryNoticeServices{padding:0 8px}#notificationList .summaryNotice .qpSummaryNoticeRow{gap:5px;font-size:.92em}}
+
+/* Optional table assignment: approved top-down table glyph with centered number. */
+.qpTableBadge{position:relative;display:inline-grid;place-items:center;width:38px;height:38px;flex:0 0 38px;vertical-align:middle;color:var(--fg);font-variant-numeric:tabular-nums;line-height:1}
+.qpTableBadge svg[data-qp-icon=tableBadge]{position:absolute;inset:0;width:100%;height:100%;stroke-width:1.05;pointer-events:none}
+.qpTableBadge>span{position:relative;font-size:14px;font-weight:700;line-height:1;z-index:1}
+.qpTableBadge[data-digits="3"]>span{font-size:11px}
+.qpTableBadge[data-digits="4"]>span{font-size:9px}
+.qpSvcStateLine,.qpDetailTable{display:flex;align-items:center;gap:6px;min-width:0}
+.qpDetailTable{justify-content:space-between}
+#detailTableBadge{display:inline-flex}
+@media(max-width:360px){.event .qpTableBadge{width:32px;height:32px;flex-basis:32px}.event .qpTableBadge>span{font-size:12px}.event .qpTableBadge[data-digits="3"]>span{font-size:10px}.event .qpTableBadge[data-digits="4"]>span{font-size:8px}}
