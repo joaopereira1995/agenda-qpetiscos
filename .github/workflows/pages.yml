@@ -5,6 +5,7 @@ on:
     branches: [main, develop]
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -83,7 +84,37 @@ jobs:
       - name: Preparar artefacto
         uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: site
+
+      - name: Confirmar disponibilidade do artefacto
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            if count=$(gh api --method GET \
+              "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              -f name="$ARTIFACT_NAME" --paginate \
+              --jq '.artifacts[] | select(.expired == false) | .id' | wc -l); then
+              if [ "$count" -eq 1 ]; then
+                echo "Artefacto disponivel: $ARTIFACT_NAME"
+                exit 0
+              fi
+              if [ "$count" -gt 1 ]; then
+                echo "::error::Multiple artifacts found for $ARTIFACT_NAME"
+                exit 1
+              fi
+            fi
+            if [ "$attempt" -lt 12 ]; then sleep 10; fi
+          done
+          echo "::error::Artifact not available: $ARTIFACT_NAME"
+          exit 1
+
       - name: Publicar
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
