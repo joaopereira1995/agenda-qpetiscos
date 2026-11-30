@@ -266,3 +266,5 @@ html.qpDesktop #reportsPanel .reportKpis{grid-template-columns:repeat(4,minmax(0
  html.qpDesktop main:has(#servicePanel:not([hidden])){padding-bottom:12px}
  html.qpDesktop #servicePanel:not([hidden]),html.qpDesktop.svcFullscreen #servicePanel:not([hidden]),html.qpDesktop.qp-test.svcFullscreen #servicePanel:not([hidden]){height:var(--svc-available-height,calc(100dvh - 150px));min-height:360px;margin-bottom:0}
 }
+html.qpDesktop .deskSidebarPref{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+html.qpDesktop .deskSidebarPref select{width:auto;min-width:120px;max-width:100%;margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}

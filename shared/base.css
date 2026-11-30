@@ -291,3 +291,34 @@ html.qp-app-settings:not(.qp-test) #qpVersionFields{display:none}html.qp-app-set
 
 /* DEV b942: connectivity assistant uses the four existing themes. */
 .qpConnectivityCard{gap:12px}.qpConnectivityCard h3{display:flex;align-items:center;gap:8px;margin:0;font-size:1.05em}.qpConnectivityCard h3 svg,.qpConnectivityValidated svg,.qpConnectivityWarning>svg{width:20px;height:20px;flex-shrink:0}.qpConnectivityCard .qpDiagRows{gap:0}.qpConnectivityWarning{display:flex;align-items:flex-start;gap:8px;border:1px solid currentColor;border-radius:12px;padding:12px;color:#986000;background:#FFF0D0}.qpConnectivityWarning p{font-size:.9em;margin:4px 0 0}.qpConnectivityValidated{display:flex;align-items:center;justify-content:center;gap:8px}.qpConnectivityWarning[hidden],.qpConnectivityValidated[hidden],#qpConnectivitySection[hidden]{display:none!important}.qpConnectivityCard #qpConnectivityOpen{background:var(--accent);color:var(--accenttext);border-color:transparent}.qpConnectivityCard .qpDiagButtons button{min-height:44px}.qpConnectivityCard .qpDiagRow strong{overflow-wrap:anywhere}:root:is([data-theme=night],[data-theme=brown],[data-theme=lightbrown]) .qpConnectivityWarning{background:var(--panel);color:#FFE0A0}
+
+/* b944: Settings presentation only; existing theme tokens and native controls. */
+#settingsPanel .qpDiagCard,#settingsPanel .qpInfoCard,#settingsPanel .notificationSettings .prefCard,#settingsPanel .setting{border:1px solid var(--line);border-radius:14px;background:var(--panel);box-sizing:border-box}
+#settingsPanel .qpDiagCard,#settingsPanel .qpInfoCard{padding:14px;margin:0 0 12px;gap:12px}
+#settingsPanel .qpSettingsHeading{display:flex;align-items:center;gap:9px;margin:0;font-size:1.04em;font-weight:700;color:var(--fg);min-width:0}
+#settingsPanel .qpSettingsHeading svg{width:20px;height:20px;flex:none;color:var(--accent)}
+#settingsPanel .qpSettingsHeading>span{flex:1;min-width:0;overflow-wrap:anywhere}
+#settingsPanel #betaNotice .qpSettingsHeading{padding-bottom:10px;border-bottom:1px solid var(--line)}
+#settingsPanel #betaNotice .qpBetaRow{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:0;background:transparent;border:0}
+#settingsPanel #betaNotice .prefGlyph{display:grid;place-items:center;flex:none;color:var(--accent)}
+#settingsPanel #betaNotice .prefGlyph svg{width:20px;height:20px}
+#settingsPanel #betaNotice .prefText{flex:1;min-width:0;overflow-wrap:anywhere}
+#settingsPanel #betaNotice .prefText strong{display:block;font-size:.95em}
+#settingsPanel #betaNotice .prefText small,#settingsPanel #betaNotice .qpSettingsHelp{display:block;color:var(--sub);font-size:.82em;line-height:1.4;margin-top:3px}
+#settingsPanel #betaEdit{appearance:none;-webkit-appearance:none;display:block;position:relative;box-sizing:border-box;width:44px;height:26px;flex:0 0 44px;border:1px solid var(--line);border-radius:20px;background:var(--line);padding:0;margin:0;cursor:pointer}
+#settingsPanel #betaEdit:checked{background:var(--accent);border-color:var(--accent)}
+#settingsPanel #betaEdit:after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border:0;border-radius:50%;background:#fff;transform:none}
+#settingsPanel #betaEdit:checked:after{left:21px}
+#settingsPanel #betaModeStatus{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:.88em;font-weight:600;margin:0}
+#settingsPanel #betaModeStatus:before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+#settingsPanel .qpSettingsFold[hidden]{display:none!important}
+#settingsPanel .qpSettingsFold:not([open])>:not(summary){display:none!important}
+#settingsPanel .qpSettingsFold>summary{list-style:none;cursor:pointer;min-height:32px}
+#settingsPanel .qpSettingsFold>summary::-webkit-details-marker{display:none}
+#settingsPanel .qpSettingsFold[open]>summary{padding-bottom:10px;border-bottom:1px solid var(--line)}
+#settingsPanel .qpSettingsFold[open] .qpSettingsChevron{transform:rotate(180deg)}
+#settingsPanel .qpSettingsBody{display:grid;gap:12px;min-width:0}
+#settingsPanel .qpSettingsBody small{font-size:.82em;line-height:1.4;color:var(--sub)}
+#settingsPanel .qpDiagRow{align-items:center}
+#settingsPanel .notificationSettings .prefCard{padding:12px}
+#settingsPanel .setting{min-height:44px}

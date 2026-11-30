@@ -3,7 +3,7 @@ import android.view.View;
 import android.app.*;import android.appwidget.*;import android.app.job.*;import android.content.*;import android.graphics.Color;import android.net.Uri;import android.widget.RemoteViews;import org.json.*;import java.net.*;import java.io.*;import java.time.*;import java.util.concurrent.*;
 public class WidgetAgenda extends AppWidgetProvider {
  static final String BASE=BuildConfig.QP_SUPABASE_URL+"/rest/v1/events", KEY=BuildConfig.QP_SUPABASE_KEY;
- static boolean readOnly(Context c){return false;}
+ static boolean readOnly(Context c){return BuildConfig.QP_BETA&&!c.getSharedPreferences("qp_ui",0).getBoolean("beta_editing",false);}
  static final ExecutorService EXEC=Executors.newSingleThreadExecutor();static void runAsync(Runnable r){EXEC.execute(r);}
  static final Object SYNC_LOCK=new Object();static boolean running=false,started=false,dirty=false;static long lastCycle=0;static boolean lastCycleOk=false;static String lastCycleAccount="";static final java.util.ArrayList<Runnable> callbacks=new java.util.ArrayList<>(),nextCallbacks=new java.util.ArrayList<>();
  static boolean networkWatch=false;
