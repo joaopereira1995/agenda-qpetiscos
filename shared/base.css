@@ -284,3 +284,7 @@ html.qp-app-settings:not(.qp-test) #qpVersionFields{display:none}html.qp-app-set
 .qpDetailTable{justify-content:space-between}
 #detailTableBadge{display:inline-flex}
 @media(max-width:360px){.event .qpTableBadge{width:32px;height:32px;flex-basis:32px}.event .qpTableBadge>span{font-size:12px}.event .qpTableBadge[data-digits="3"]>span{font-size:10px}.event .qpTableBadge[data-digits="4"]>span{font-size:8px}}
+
+/* Beta 1: widget diagnostics */
+.qpDiagGroup{display:grid;gap:8px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.qpDiagGroup h4{display:flex;align-items:center;gap:7px;margin:0;font-size:1em}.qpDiagGroup h4 svg{width:18px;height:18px;flex-shrink:0}.qpDiagWidget{display:grid;gap:4px;padding:10px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}.qpDiagWidget small{font-size:.85em}.qpDiagGroup summary{cursor:pointer;font-weight:600}.qpDiagGroup:not([open])>summary~*{display:none}.qpDiagGroup .qpDiagRow{padding:6px 0}.qpDiagRows{gap:10px}

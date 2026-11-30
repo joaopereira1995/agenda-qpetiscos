@@ -15,13 +15,13 @@ android {
 
     defaultConfig {
         applicationId (qpBeta.get() ? 'pt.qpetiscos.agenda.test' : 'pt.qpetiscos.agenda')
-        manifestPlaceholders = [qpLabel: qpBeta.get() ? 'Agenda QPetiscos TEST' : 'Agenda QPetiscos', qpIcon: qpBeta.get() ? '@mipmap/ic_launcher_test' : '@mipmap/ic_launcher', qpWidgetSuffix: qpBeta.get() ? ' TEST' : '']
+        manifestPlaceholders = [qpLabel: qpBeta.get() ? 'Agenda QPetiscos DEV' : 'Agenda QPetiscos', qpIcon: qpBeta.get() ? '@mipmap/ic_launcher_test' : '@mipmap/ic_launcher', qpWidgetSuffix: qpBeta.get() ? ' DEV' : '']
         buildConfigField 'String', 'QP_SUPABASE_URL', '"' + (qpBeta.get() ? 'https://ooctwbyhlpifmldcbvzi.supabase.co' : 'https://kyzwmaydwokbfmiskhcg.supabase.co') + '"'
         buildConfigField 'String', 'QP_SUPABASE_KEY', '"' + (qpBeta.get() ? 'sb_publishable_CAB6yO8JQjeP4tS52-2OiQ_uBYnmkGK' : 'sb_publishable_Ko1iv1CWVi693R9_-xwNvg_5auNwzAy') + '"'
         minSdk 26
         targetSdk 35
-        versionCode = 940
-        versionName = '0.10.14'
+        versionCode = 941
+        versionName = '0.11.0'
         buildConfigField 'String', 'QP_BUILD_SHA', '"' + (System.getenv('GITHUB_SHA') ?: '').take(7) + '"'
         buildConfigField 'String', 'QP_BUILD_DATE', '"' + java.time.Instant.now().toString() + '"'
         buildConfigField 'boolean', 'QP_BETA', qpBeta.get().toString()

@@ -86,8 +86,10 @@ jobs:
 
       - name: Restaurar chave de assinatura
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets[github.ref_name == 'main' && 'ANDROID_KEYSTORE_BASE64' || 'ANDROID_DEV_KEYSTORE_BASE64'] }}
         run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo "Missing signing keystore for branch"; exit 1; }
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/agenda-qpetiscos.jks"
 
       - name: Obter versão do APK
@@ -111,10 +113,12 @@ jobs:
 
       - name: Assinar APK
         env:
-          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets[github.ref_name == 'main' && 'ANDROID_KEYSTORE_PASSWORD' || 'ANDROID_DEV_KEYSTORE_PASSWORD'] }}
+          KEY_ALIAS: ${{ secrets[github.ref_name == 'main' && 'ANDROID_KEY_ALIAS' || 'ANDROID_DEV_KEY_ALIAS'] }}
+          KEY_PASSWORD: ${{ secrets[github.ref_name == 'main' && 'ANDROID_KEY_PASSWORD' || 'ANDROID_DEV_KEY_PASSWORD'] }}
         run: |
+          set -euo pipefail
+          test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" || { echo "Missing signing credentials for branch"; exit 1; }
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
 
           "$TOOLS/zipalign" -f -p 4 \
@@ -131,9 +135,12 @@ jobs:
 
       - name: Validar assinatura
         run: |
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
-            verify --verbose --print-certs \
-            ${{ env.APK_NAME }}.apk
+          set -euo pipefail
+          report=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK_NAME.apk")
+          printf '%s\n' "$report"
+          if [ "$GITHUB_REF_NAME" != main ]; then
+            grep -Fx 'Signer #1 certificate SHA-256 digest: fddb0b89fff8bea537a8db71382c2159686a4ae129a8ad3d5871a6b1fb7eab00' <<< "$report"
+          fi
 
       - name: Registar integridade do APK PROD
         if: github.ref == 'refs/heads/main'
