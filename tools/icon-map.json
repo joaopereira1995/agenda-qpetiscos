@@ -54,5 +54,6 @@
   "wifiOn": "wifi",
   "database": "database",
   "tableBadge": "local:table-badge",
-  "rotateTable": "rotate-cw"
+  "rotateTable": "rotate-cw",
+  "splitTable": "columns-2"
 }
