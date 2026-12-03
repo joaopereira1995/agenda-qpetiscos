@@ -53,5 +53,6 @@
   "fileText": "file-text",
   "wifiOn": "wifi",
   "database": "database",
-  "tableBadge": "local:table-badge"
+  "tableBadge": "local:table-badge",
+  "rotateTable": "rotate-cw"
 }

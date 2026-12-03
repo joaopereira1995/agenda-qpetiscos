@@ -1,1 +1,1 @@
-window.qpRelease={"version":"0.12.0","changes":["Novo módulo Mesas: consulta da planta original da sala através do menu Mesas."]};
+window.qpRelease={"version":"0.12.0","changes":["Novo módulo Mesas: consulta da planta original da sala através do menu Mesas.","Edição temporária da planta: movimentação e rotação das mesas, com proteção de reservas associadas.","Web Desktop: painel operacional recolhível com consulta das reservas do serviço."]};
