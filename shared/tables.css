@@ -73,3 +73,28 @@ html:not(.qpDesktop) .qpTablesFloorPanel>.qpTablesPanelHead{display:none}html:no
 
 /* Contextual event shortcut in the upcoming reservations header. */
 .qpTablesSideCard .qpTablesPanelHead #qpTablesAddEvent{font:inherit;font-size:11px;font-weight:600;white-space:nowrap;gap:4px;padding:4px 7px;border:1px solid var(--line);border-radius:6px;color:var(--accent);min-height:28px}.qpTablesSideCard #qpTablesAddEvent svg{width:14px;height:14px}.qpTablesSideCard #qpTablesAddEvent:disabled{opacity:.5;cursor:default}
+
+/* RC.2: preserve legibility on compact desktop viewports without scaling the room geometry. */
+@media(min-width:768px){
+ html.qpDesktop #tablesPanel .qpTablesWorkspace{height:max(540px,var(--qp-workspace-height,540px));}
+ html.qpDesktop #tablesPanel .qpTablesFloorPanel>.qpTablesPanelHead{flex-wrap:wrap;gap:6px;}
+ html.qpDesktop #tablesPanel .qpTablesFloorPanel .qpFloorCanvas{width:min(100%,calc(100cqh * 340 / 560));}
+ html.qpDesktop main:has(#tablesPanel:not([hidden])){padding-bottom:12px;}
+}
+@media(min-width:768px) and (max-height:800px){
+ html.qpDesktop main:has(#tablesPanel:not([hidden])){padding-top:8px;padding-inline:clamp(12px,1.4vw,24px);}
+ html.qpDesktop main:has(#tablesPanel:not([hidden]))>#appHeader{min-height:40px;margin-bottom:8px;padding:0 0 5px;}
+ html.qpDesktop main:has(#tablesPanel:not([hidden]))>#appHeader #pageTitle{font-size:20px;line-height:1.15;}
+ html.qpDesktop #tablesPanel{margin-bottom:4px;}
+ html.qpDesktop #tablesPanel .qpTablesToolbar{margin-bottom:5px;}
+ html.qpDesktop #tablesPanel .qpTablesFloorPanel>.qpTablesPanelHead{padding:5px 8px;}
+ html.qpDesktop #tablesPanel .qpTablesActions button{padding:5px 7px;min-height:30px;}
+ html.qpDesktop #tablesPanel .qpTablesSideCard .qpTablesPanelHead{padding:5px 8px;}
+ html.qpDesktop #tablesPanel .qpTablesSide .qpTablesPanelBody{padding:6px 8px;}
+}
+@media(min-width:768px) and (max-width:1000px){
+ html.qpDesktop #tablesPanel .qpTablesWorkspace{grid-template-columns:minmax(0,1fr);height:auto;}
+ html.qpDesktop #tablesPanel .qpTablesFloorPanel .qpFloor{height:clamp(400px,calc(100dvh - 180px),640px);}
+ html.qpDesktop #tablesPanel .qpTablesSide{overflow:visible;}
+ html.qpDesktop #tablesPanel .qpTablesSideCard:last-child .qpTablesPanelBody{max-height:300px;}
+}
