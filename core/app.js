@@ -58,7 +58,7 @@ function openForm(e,options={}){
  if(qpReadOnly()){feedback("Beta: eventos em modo de consulta","info");return;}
  if(qpDraftSaving)return;
  closePopups();if(qpDraftRestore())return;
- widgetCreation=!!options.fromWidget;editing=e?.id??null;$('formTitle').textContent=e?'Editar evento':'Novo evento';$('kind').value=e?.kind||options.kind||'reserva';syncKindColor();$('name').value=e?.name||'';$('date').value=e?.date||selected;$('time').value=e?.time||new Date().toTimeString().slice(0,5);$('notes').value=e?.notes||'';$('people').value=e?.people??'';$('tableNumber').value=e?.tableNumber??'';$('reminderMinutes').value=e?.reminder_minutes??'';$('reminderRecipient').value=e?.reminder_recipient||'me';$('reminderOptions').hidden=!$('reminderMinutes').value;
+ widgetCreation=!!options.fromWidget;editing=e?.id??null;$('formTitle').textContent=e?'Editar evento':'Novo evento';$('kind').value=e?.kind||options.kind||'reserva';syncKindColor();$('name').value=e?.name||'';$('date').value=e?.date||options.date||selected;$('time').value=e?.time||options.time||new Date().toTimeString().slice(0,5);$('notes').value=e?.notes||'';$('people').value=e?.people??'';$('tableNumber').value=e?.tableNumber??'';$('reminderMinutes').value=e?.reminder_minutes??'';$('reminderRecipient').value=e?.reminder_recipient||'me';$('reminderOptions').hidden=!$('reminderMinutes').value;
  window.qpB5?.seed(e);qpDraftBaseline=qpDraftValues();$('modal').showModal();window.qpB5?.opened();$('modal').focus({preventScroll:true});
 }
 $('formCancel').onclick=qpDraftCancel;
