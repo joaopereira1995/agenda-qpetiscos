@@ -7,3 +7,4 @@ window.QP_ICON_PATHS.tableBadge="<rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\
 
 window.QP_ICON_PATHS.wifiOn='<path d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.86a10 10 0 0 1 14 0M8.5 16.43a5 5 0 0 1 7 0"/>';
 window.QP_ICON_PATHS.activity='<path d="M22 12h-4l-3 9-6-18-3 9H2"/>';
+window.QP_ICON_PATHS.releaseTable='<path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/>';

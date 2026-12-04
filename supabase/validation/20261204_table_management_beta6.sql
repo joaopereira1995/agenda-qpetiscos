@@ -1,0 +1,20 @@
+-- Validar após ensaio/instalação, somente leitura. Nenhum nome ou ID de reserva é devolvido.
+BEGIN READ ONLY;
+SELECT jsonb_build_object(
+ 'b6_rpc_acl',(SELECT jsonb_agg(jsonb_build_object('name',proname,'anon',has_function_privilege('anon',oid,'EXECUTE'),'authenticated',has_function_privilege('authenticated',oid,'EXECUTE'),'definer',prosecdef,'search_path',proconfig)) FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('qp_b6_read','qp_b6_release')),
+ 'private_acl',(SELECT jsonb_agg(jsonb_build_object('name',proname,'anon',has_function_privilege('anon',oid,'EXECUTE'),'authenticated',has_function_privilege('authenticated',oid,'EXECUTE'),'definer',prosecdef,'search_path',proconfig)) FROM pg_proc WHERE pronamespace='qp_tables_b5_private'::regnamespace AND proname LIKE 'b6_%'),
+ 'protected_tables',(SELECT jsonb_agg(jsonb_build_object('name',relname,'rls',relrowsecurity,'anon_read',has_table_privilege('anon',oid,'SELECT'),'auth_read',has_table_privilege('authenticated',oid,'SELECT'),'auth_insert',has_table_privilege('authenticated',oid,'INSERT'),'auth_update',has_table_privilege('authenticated',oid,'UPDATE'),'auth_delete',has_table_privilege('authenticated',oid,'DELETE'))) FROM pg_class WHERE relnamespace='public'::regnamespace AND relname IN ('table_layouts','table_units','table_groups','table_group_members','table_occupancy','table_history')),
+ 'archive_private',NOT has_table_privilege('authenticated','qp_tables_b5_private.b6_original_functions','SELECT') AND NOT has_table_privilege('anon','qp_tables_b5_private.b6_original_functions','SELECT'),
+ 'archive_hashes',(SELECT jsonb_object_agg(name,md5(definition)) FROM qp_tables_b5_private.b6_original_functions),
+ 'unchanged_hashes',(SELECT jsonb_object_agg(proname,md5(pg_get_functiondef(oid))) FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('qp_b5_read','qp_guard_event_table_group','qp_sync_service_status','qp_auto_complete_events','log_event_changes')),
+ 'triggers',(SELECT jsonb_agg(jsonb_build_object('name',tgname,'enabled',tgenabled,'definition',pg_get_triggerdef(oid)) ORDER BY tgname) FROM pg_trigger WHERE tgrelid='public.events'::regclass AND NOT tgisinternal),
+ 'occupancy_integrity',(SELECT count(*) FROM public.table_occupancy o JOIN public.events e ON e.id=o.event_id AND e.user_id=o.user_id JOIN public.table_groups g ON g.id=o.group_id AND g.user_id=o.user_id JOIN public.table_layouts l ON l.id=g.layout_id AND l.user_id=g.user_id WHERE o.released_at IS NULL AND (NOT e.completed OR e.auto_completed OR e.deleted_at IS NOT NULL OR e.type<>'reserva' OR e.table_group_id IS DISTINCT FROM o.group_id OR e.event_date IS DISTINCT FROM l.service_date OR (CASE WHEN e.event_time<TIME '15:00' THEN 'lunch' ELSE 'dinner' END) IS DISTINCT FROM l.service OR l.closed_at IS NOT NULL)),
+ 'bad_predecessors',(SELECT count(*) FROM public.table_occupancy o JOIN public.table_occupancy p ON p.id=o.predecessor_id AND p.user_id=o.user_id WHERE p.group_id<>o.group_id OR p.released_at IS NULL OR p.release_reason<>'superseded' OR p.released_at>o.occupied_at),
+ 'active_groups_duplicate',(SELECT count(*) FROM (SELECT group_id FROM public.table_occupancy WHERE released_at IS NULL GROUP BY group_id HAVING count(*)>1) q),
+ 'active_events_duplicate',(SELECT count(*) FROM (SELECT event_id FROM public.table_occupancy WHERE released_at IS NULL GROUP BY event_id HAVING count(*)>1) q),
+ 'publication',(SELECT jsonb_agg(tablename ORDER BY tablename) FROM pg_publication_tables WHERE pubname='supabase_realtime' AND schemaname='public'),
+ 'cron',(SELECT jsonb_agg(jsonb_build_object('name',jobname,'schedule',schedule,'active',active)) FROM cron.job),
+ 'worker',(SELECT tgenabled FROM pg_trigger WHERE tgrelid='public.notification_queue'::regclass AND tgname='qp_wake_notification_worker'),
+ 'counts',jsonb_build_object('layouts',(SELECT count(*) FROM public.table_layouts),'linked',(SELECT count(*) FROM public.events WHERE table_group_id IS NOT NULL),'occupancy',(SELECT count(*) FROM public.table_occupancy),'closed',(SELECT count(*) FROM public.table_layouts WHERE closed_at IS NOT NULL))
+) AS validation;
+ROLLBACK;
