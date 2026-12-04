@@ -60,3 +60,13 @@ html:not(.qpDesktop) .qpTablesFloorPanel>.qpTablesPanelHead{display:none}html:no
 
 :root[data-theme=night] .qpTables,:root[data-theme=lightbrown] .qpTables,:root[data-theme=brown] .qpTables,
 :root[data-theme=night] #qpB5Picker,:root[data-theme=lightbrown] #qpB5Picker,:root[data-theme=brown] #qpB5Picker{--qp-b6-free-bg:#214E35;--qp-b6-free-line:#A4E2B8;--qp-b6-free-text:#FFFFFF;--qp-b6-occupied-bg:#642A29;--qp-b6-occupied-line:#FFB9B2;--qp-b6-occupied-text:#FFFFFF}
+
+/* B6.1 historical reservation confirmation: same dimensions and theme as approved reset dialog. */
+#qpB61Confirm{width:min(calc(100% - 32px),380px);max-height:calc(100dvh - 32px);margin:auto;padding:20px;border:0;border-radius:20px;background:var(--bg);color:var(--fg);font-size:max(14px,var(--dialog-font,14px));overflow:auto}
+#qpB61Confirm::backdrop{background:rgba(0,0,0,.4)}
+#qpB61Confirm .qpB61ConfirmContent{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#qpB61Confirm .qpB61ConfirmContent>svg{width:28px;height:28px;color:var(--accent);flex:none}
+#qpB61Confirm h2{margin:0;font-size:1.3em;font-weight:700;color:var(--fg)}
+#qpB61Confirm p{margin:0;line-height:1.45;color:var(--fg)}
+#qpB61Confirm button{width:100%;min-height:44px;padding:12px;border:0;border-radius:12px;font-weight:600;white-space:normal;line-height:1.35}
+#qpB61Cancel{background:var(--panel);color:var(--fg)}#qpB61Continue{background:var(--accent);color:var(--accenttext)}
