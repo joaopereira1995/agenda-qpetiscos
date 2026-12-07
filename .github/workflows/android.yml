@@ -122,7 +122,22 @@ jobs:
           "$emulator" -accel-check | tee "$evidence/accel-check.txt"
           "$adb" start-server
           "$adb" devices -l
-          echo no | "$AVDMANAGER" create avd --force --name qp-widget-qa --package "system-images;android-35;google_apis;x86_64"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/qp-android-home"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          # Both command-line tools must resolve the same AVD metadata directory.
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          unset ANDROID_SDK_HOME
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$AVDMANAGER" create avd --force --name qp-widget-qa --package "system-images;android-35;google_apis;x86_64" --path "$ANDROID_AVD_HOME/qp-widget-qa.avd" 2>&1 | tee "$evidence/avd-create.txt"
+          # Some command-line tool versions ignore ANDROID_AVD_HOME for the .ini.
+          # Rebuild its locator only from a successfully created, validated AVD.
+          test -s "$ANDROID_AVD_HOME/qp-widget-qa.avd/config.ini"
+          if [[ ! -s "$ANDROID_AVD_HOME/qp-widget-qa.ini" ]]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/qp-widget-qa.avd" > "$ANDROID_AVD_HOME/qp-widget-qa.ini"
+          fi
+          "$AVDMANAGER" list avd | tee "$evidence/avdmanager-list.txt"
+          "$emulator" -list-avds | tee "$evidence/emulator-list.txt"
+          grep -Fx 'qp-widget-qa' "$evidence/emulator-list.txt"
           (cd android-app && gradle assembleDebug assembleDebugAndroidTest -PqpBeta=true --no-daemon --stacktrace)
           "$emulator" -avd qp-widget-qa -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -accel on -cores 2 -memory 2048 -camera-back none -camera-front none -verbose > "$evidence/emulator.log" 2>&1 &
           EPID=$!
