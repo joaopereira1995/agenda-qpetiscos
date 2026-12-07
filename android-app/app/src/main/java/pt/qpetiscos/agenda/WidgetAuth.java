@@ -78,6 +78,6 @@ final class WidgetAuth {
             catch(HttpError e){if(e.code==400||e.code==401||e.code==403)clear(c);throw e;}
             if(!uid.equals(account(c)))throw new IOException("SESSION_REQUIRED");save(c,s);
         }
-        return new JSONObject().put("uid",uid).put("device",app.getString("device")).put("token",s.getString("token"));
+        return new JSONObject().put("uid",uid).put("device",app.getString("device")).put("token",s.getString("token")).put("profile",app.optString("profile","")).put("profile_environment",app.optString("profile_environment",""));
     }
 }

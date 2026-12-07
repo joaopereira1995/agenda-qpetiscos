@@ -1,0 +1,45 @@
+/* PROT-PERF-01 v0.2 selector: scoped styles, four existing app themes unchanged. */
+:root{--qp-profile-ring:#237a35}
+:root[data-theme=night]{--qp-profile-ring:#8cdd93}
+:root[data-theme=lightbrown]{--qp-profile-ring:#c0ffc0}
+:root[data-theme=brown]{--qp-profile-ring:#a8efa9}
+#login.qpProfileSelecting{box-sizing:border-box;width:min(760px,calc(100% - 32px));max-width:760px;margin:clamp(20px,7vh,65px) auto;padding:clamp(16px,3vw,30px);text-align:center}
+#login.qpProfileSelecting h1{margin:0 0 24px;font-size:clamp(20px,3vw,26px)}
+#login.qpProfileSelecting #loginLogo{margin-bottom:14px}
+#deviceForm .qpProfileTitle{margin:0 0 6px;font-size:clamp(20px,2.4vw,24px);line-height:1.25;color:var(--fg)}
+#deviceForm .qpProfileSubtitle{margin:0 0 22px;font-size:14px;color:var(--sub);line-height:1.4}
+.qpProfileGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0;align-items:stretch}
+.qpProfileGrid .qpProfileChoice{box-sizing:border-box;min-width:0;width:100%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 4px 10px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;cursor:pointer;line-height:1.2;font-family:inherit;text-transform:none}
+.qpProfileGrid .qpProfileChoice img{box-sizing:border-box;display:block;width:min(76px,100%);height:auto;aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid transparent;padding:2px;image-rendering:pixelated}
+.qpProfileGrid .qpProfileChoice strong{font-size:13px;font-weight:700;max-width:100%;overflow-wrap:anywhere;letter-spacing:0}
+.qpProfileGrid .qpProfileChoice .qpProfileState{font-size:11px;min-height:14px;line-height:14px;white-space:nowrap;color:var(--qp-profile-ring);font-weight:600;opacity:1}
+.qpProfileGrid .qpProfileChoice[aria-pressed=true]{border-color:var(--qp-profile-ring)}
+.qpProfileGrid .qpProfileChoice[aria-pressed=true] img{border-color:var(--qp-profile-ring)}
+.qpProfileGrid .qpProfileChoice:focus-visible,#qpProfileClose:focus-visible,#profileButton:focus-visible,#moreProfiles:focus-visible{outline:2px solid var(--qp-profile-ring);outline-offset:3px}
+.qpProfileGrid .qpProfileChoice:disabled{cursor:wait;opacity:.72}
+@media (hover:hover){.qpProfileGrid .qpProfileChoice:not(:disabled):hover{border-color:var(--qp-profile-ring)}}
+#qpProfileRetry{margin:18px auto 0;min-height:44px;width:auto;max-width:100%;padding:10px 16px;border:1px solid var(--line);background:var(--sel);color:var(--seltext);border-radius:10px}
+#qpProfileDialog{box-sizing:border-box;position:fixed;inset:0;width:min(650px,calc(100% - 28px));max-width:650px;max-height:calc(100dvh - 28px);margin:auto;padding:20px;overflow:auto;overscroll-behavior:contain;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:18px}
+#qpProfileDialog:not([open]){display:none}
+#qpProfileDialog::backdrop{background:#0008}
+#qpProfileDialog .qpProfileDialogTop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:0;border:0;background:transparent}
+#qpProfileTitle{margin:0;color:var(--fg);font-size:20px;line-height:1.25}
+#qpProfileClose{flex:none;display:grid;place-items:center;min-height:40px;width:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--fg)}
+#qpProfileClose svg{width:20px;height:20px}
+#qpProfileSwitchError{margin:12px 0 0;color:var(--fg);font-size:13px;overflow-wrap:anywhere}
+#qpProfileSwitchError:empty{display:none}
+#appHeader #profileButton{min-width:48px;flex-shrink:0;overflow:visible}
+#qpProfileAvatar{box-sizing:border-box;display:block;width:42px;height:42px;max-width:42px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid var(--qp-profile-ring);padding:1px;image-rendering:pixelated}
+#appHeader #headerDevice{max-width:60px;font-size:11px;line-height:1.2}
+@media(max-width:600px){
+ #login.qpProfileSelecting{width:calc(100% - 20px);padding:20px 12px;margin:20px auto}
+ #deviceForm .qpProfileSubtitle{margin-bottom:16px}
+ .qpProfileGrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+ .qpProfileGrid .qpProfileChoice{grid-column:span 2;padding:10px 3px 8px}
+ .qpProfileGrid .qpProfileChoice:nth-child(4){grid-column:2/span 2}
+ .qpProfileGrid .qpProfileChoice:nth-child(5){grid-column:4/span 2}
+ .qpProfileGrid .qpProfileChoice img{width:min(64px,100%)}
+ #qpProfileDialog{padding:16px 12px}
+}
+@media(max-height:520px) and (orientation:landscape){#login.qpProfileSelecting{margin:12px auto;padding:12px 20px}#login.qpProfileSelecting #loginLogo{width:116px;margin-bottom:8px}#login.qpProfileSelecting h1{margin-bottom:12px}#deviceForm .qpProfileSubtitle{margin-bottom:12px}}
+#qpProfileClose span{font-size:26px;line-height:1;font-weight:400}
