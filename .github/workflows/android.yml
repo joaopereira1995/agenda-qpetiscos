@@ -93,6 +93,51 @@ jobs:
           esac
           gradle assembleRelease -PqpBeta="$BETA" --no-daemon --stacktrace
 
+      - name: QA visual nativo do Widget Mesas (TEST)
+        if: github.ref == 'refs/heads/develop'
+        shell: bash
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/develop ]]
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          AVDMANAGER="$(dirname "$SDKMANAGER")/avdmanager"
+          "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
+          test -c /dev/kvm
+          sudo chmod 666 /dev/kvm
+          echo no | "$AVDMANAGER" create avd --force --name qp-widget-qa --package "system-images;android-35;google_apis;x86_64"
+          "$ANDROID_HOME/emulator/emulator" -avd qp-widget-qa -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -cores 2 -memory 2048 -camera-back none -camera-front none > "$RUNNER_TEMP/qp-emulator.log" 2>&1 &
+          EPID=$!
+          trap 'kill "$EPID" 2>/dev/null || true' EXIT
+          (cd android-app && gradle assembleDebug assembleDebugAndroidTest -PqpBeta=true --no-daemon --stacktrace)
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 240 "$adb" wait-for-device
+          for i in $(seq 1 120); do
+            if [[ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then break; fi
+            sleep 2
+          done
+          [[ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
+          "$adb" shell wm density 320
+          "$adb" shell settings put system font_scale 1.0
+          "$adb" install -r -t android-app/app/build/outputs/apk/debug/app-debug.apk
+          "$adb" install -r -t android-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          mkdir -p "$RUNNER_TEMP/qp-widget-qa"
+          timeout 180 "$adb" shell am instrument -w pt.qpetiscos.agenda.test.test/pt.qpetiscos.agenda.WidgetDesignInstrumentation | tee "$RUNNER_TEMP/qp-widget-qa/result.txt"
+          grep -q 'B962_NATIVE_QA_PASS assertions=' "$RUNNER_TEMP/qp-widget-qa/result.txt"
+          grep -q 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/qp-widget-qa/result.txt"
+          for name in light dark contrast compact large offline; do
+            "$adb" exec-out run-as pt.qpetiscos.agenda.test cat "cache/widget-b962-$name.png" > "$RUNNER_TEMP/qp-widget-qa/$name.png"
+            test -s "$RUNNER_TEMP/qp-widget-qa/$name.png"
+          done
+      - name: Guardar evidências do QA visual TEST
+        if: always() && github.ref == 'refs/heads/develop'
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-native-qa-${{ github.sha }}
+          path: ${{ runner.temp }}/qp-widget-qa
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Restaurar chave de assinatura
         env:
           KEYSTORE_BASE64: ${{ secrets[github.ref_name == 'main' && 'ANDROID_KEYSTORE_BASE64' || 'ANDROID_DEV_KEYSTORE_BASE64'] }}
