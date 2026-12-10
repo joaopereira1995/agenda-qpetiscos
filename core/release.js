@@ -1,1 +1,1 @@
-window.qpRelease={"version":"0.13.0","changes":["Android: Mesas no menu principal e Eventos em Mais.","Mesas ocupadas: seleção com atalhos independentes para abrir pedido ou libertar.","Confirmação de encerramento integrada na aplicação, nos quatro temas.","Mantidas as correções da Build 965."],"build":966,"stage":"Beta 1.2"};
+window.qpRelease={"version":"0.13.0","build":967,"stage":"Beta 1.3","changes":["Novo layout Mesas e resumo de pedidos.","Pedidos exclusivos de mesas ocupadas; ações explícitas."]};

@@ -98,3 +98,31 @@ html:not(.qpDesktop) .qpTablesFloorPanel>.qpTablesPanelHead{display:none}html:no
  html.qpDesktop #tablesPanel .qpTablesSide{overflow:visible;}
  html.qpDesktop #tablesPanel .qpTablesSideCard:last-child .qpTablesPanelBody{max-height:300px;}
 }
+
+/* PROT-15 Rev.0.2: preserve the G2 floor and geometry engine. */
+.qp15 .qpTablesSideCard{border-radius:10px;background:var(--bg);color:var(--fg)}
+.qp15 .qpTablesSideCard .qpTablesPanelHead{padding:10px 12px;color:var(--fg)}
+.qp15 .qpTablesPanelBody{padding:12px;color:var(--fg)}
+.qp15 .qpTablesDetailTop h3{font-size:23px;margin:0;color:var(--fg)}
+.qp15 .qpTablesDetailState{font-weight:750;border-color:currentColor;border-radius:6px}
+.qp15 .qpTablesDetailRow{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:11px;margin:10px 0}
+.qp15 .qpTablesDetailRow small,.qp15 .qpTablesPanelBody>small{color:var(--sub)}
+.qp15 .qp15Actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+.qp15 .qp15Actions button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;font-weight:650;color:var(--fg);background:var(--panel)}
+.qp15 .qp15Actions button svg,.qp15 .qp15OrderSummary svg{width:16px;height:16px;flex:none}
+.qp15 .qp15Actions .qp15Primary{background:var(--accent);color:var(--accenttext);border-color:var(--accent)}
+.qp15 .qp15Actions .qp15Danger{background:var(--qp-b6-occupied-bg,#F4CECD);color:var(--qp-b6-occupied-text,#8B2929);border-color:var(--qp-b6-occupied-line,#8B2929)}
+.qp15 .qp15Full{grid-column:1/-1}
+.qp15 .qp15OrderSummary{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;padding:10px;text-align:left;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:inherit}
+.qp15 .qp15OrderSummary span{flex:1;min-width:0}.qp15 .qp15OrderSummary small{display:block;color:var(--sub);margin-top:3px}
+.qp15 .qpTablesReservation{border:1px solid var(--line);border-left:3px solid var(--qp-table-reserve-line);padding:10px;border-radius:7px}
+.qp15 .qpTablesReservation strong{color:var(--fg)}.qp15 .qpTablesReservation small{color:var(--sub)}
+.qp15 .qpTablesContext button:not([hidden]){background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.qp15 .qpTablesContext button[hidden]{display:none!important}
+.qp15 .qpTablesStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+html.qpDesktop .qp15 .qpTablesStat{padding:9px 3px;flex-direction:column;justify-content:center;text-align:center;gap:3px}
+html.qpDesktop .qp15 .qpTablesStat strong{font-size:22px}
+html.qpDesktop .qp15 .qpTablesWorkspace{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px}
+html.qpDesktop .qp15.qpTablesCollapsed .qpTablesWorkspace{grid-template-columns:1fr}
+@media(max-width:900px){html.qpDesktop .qp15 .qpTablesWorkspace{grid-template-columns:1fr}html.qpDesktop .qp15 .qpTablesSide{max-height:none;overflow:visible}}
+@media(max-width:385px){.qp15 .qp15Actions{grid-template-columns:1fr}}
