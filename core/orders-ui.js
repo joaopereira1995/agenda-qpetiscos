@@ -104,6 +104,23 @@ const css=el('style');css.textContent=`
 #qpOrderEditor.qpOrderCart .qpOrderFoot{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px}
 #qpOrderEditor.qpOrderCart .qpOrderSend{grid-column:1/-1;min-height:48px}
 }
+
+#qpOrderDirectory{box-sizing:border-box;position:fixed;inset:0;width:min(760px,calc(100% - 24px));height:min(740px,calc(100dvh - 24px));max-width:none;max-height:none;margin:auto;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;overflow:auto}
+#qpOrderDirectory::backdrop{background:#0008}
+#qpOrderDirectory button,#qpOrderDirectory input,#qpOrderDirectory select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px}
+#qpOrderDirectory button{font-weight:650;cursor:pointer}
+#qpOrderDirectory button[aria-pressed=true],#qpOrderDirectory .qpDirectoryPrimary{background:var(--accent);color:var(--accenttext);border-color:var(--accent)}
+#qpOrderDirectory .qpDirectoryHeader,#qpOrderDirectory .qpDirectoryFilters,#qpOrderDirectory .qpDirectoryTabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#qpOrderDirectory .qpDirectoryHeader h2{flex:1;margin:0;font-size:20px}
+#qpOrderDirectory .qpDirectoryTabs button{flex:1}
+#qpOrderDirectory .qpDirectoryFilters input[type=search]{flex:1;min-width:120px}
+#qpOrderDirectory .qpDirectoryRow{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:7px;text-align:left;background:var(--panel);color:var(--fg)}
+#qpOrderDirectory .qpDirectoryRow .qpDirectoryNumber{min-width:44px;text-align:center;padding:8px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-size:18px}
+#qpOrderDirectory .qpDirectoryRow .qpDirectoryInfo{flex:1;min-width:0}
+#qpOrderDirectory small{display:block;color:var(--sub);margin-top:3px}
+#qpOrderDirectory .qpDirectoryLine{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+#qpOrderDirectory .qpDirectoryTotal{font-weight:750;margin:12px 0;text-align:right}
+@media(max-width:767px){#qpOrderDirectory{width:100%;height:100%;margin:0;border:0;border-radius:0}}
 `;document.head.append(css);
 let session=null;
 const dlg=el('dialog');dlg.id='qpOrderEditor';dlg.setAttribute('aria-label','Pedido de mesa');document.body.append(dlg);
@@ -195,7 +212,7 @@ window.qpOrderOpen=async function(group,number,refresh){
  const v=r.data;if(v){s.revision=Number(v.revision);s.lines=copy(v.lines);s.confirmed=copy(v.lines);s.notes=s.confirmedNotes=v.notes||'';}
  const draft=loadDraft(s);if(draft&&(draft.revision===s.revision||draft.pending)){s.lines=draft.lines;s.notes=draft.notes;s.pending=draft.pending||null;}
  else if(draft){s.message='Existe um rascunho antigo. Não foi aplicado.';s.staleDraft=true;s.cart=true;return;}
- s.ready=true;s.message='';}catch{status(s,'Não foi possível consultar o pedido. Fecha e tenta novamente.');return;}
+ s.ready=true;s.message='';}catch(e){status(s,e?.message==='QP_ORDER_REQUIRES_OCCUPIED'?'A mesa já não está ocupada.':'Não foi possível consultar o pedido. Fecha e tenta novamente.');return;}
  finally{s.busy=false;if(session===s)render(s);}
 };
 window.qpOrderHasDraft=function(group){const who=owner();if(!who)return false;return !!loadDraft({group,owner:who});};
@@ -212,5 +229,24 @@ window.qpOrderClose=async function(c,base,occ){const who=owner();if(!who||qpRead
 let badgeOwner='',badgeTime=0,badgeBusy=false,activeGroups=new Set(),summaries=new Map();window.qpOrderSummary=id=>badgeOwner===user?.id?summaries.get(id):null;
 window.qpOrderActive=group=>badgeOwner===user?.id&&activeGroups.has(group);
 window.qpOrderRefreshBadges=async function(force=false){const who=user?.id;if(who!==badgeOwner){activeGroups=new Set();summaries=new Map();badgeOwner=who;badgeTime=0;}if(!who||!navigator.onLine||badgeBusy||(!force&&Date.now()-badgeTime<10000))return;badgeBusy=true;try{const r=await db.from('qp_orders').select('group_id,total_cents,lines').eq('state','active');if(r.error||who!==user?.id)return;badgeTime=Date.now();const next=new Set(r.data.map(x=>x.group_id));const ns=new Map(r.data.map(x=>[x.group_id,{count:(x.lines||[]).reduce((a,l)=>a+l.quantity,0),cents:x.total_cents}]));const changed=JSON.stringify([...ns])!==JSON.stringify([...summaries]);summaries=ns;activeGroups=next;if(changed)window.qpTablesRefresh?.();}finally{badgeBusy=false;}};
-const previousBack=window.qpBack;window.qpBack=()=>{if(confirmDialog?.open){confirmDialog.close('cancel');return true;}if(dlg.open){if(session?.customOverlay?.isConnected){session.customOverlay.remove();session.customOverlay=null;}else close();return true;}return previousBack?.();};
+
+const directory=el('dialog');directory.id='qpOrderDirectory';directory.setAttribute('aria-label','Pedidos');document.body.append(directory);
+let ds=null;
+function closeDirectory(){ds=null;if(directory.open)directory.close();}
+directory.addEventListener('cancel',e=>{e.preventDefault();closeDirectory();});
+directory.addEventListener('close',()=>{if(!directory.open)ds=null;});
+function openDirectory(){if(!owner()||directory.open||dlg.open)return;ds={owner:owner(),mode:'active',search:'',date:'',service:'all',offset:0,rows:[],loading:false,seq:0};directory.showModal();drawDirectory(ds);void loadDirectory(ds);}
+async function loadDirectory(s){if(ds!==s||s.owner!==owner())return;const seq=++s.seq;s.loading=true;drawDirectory(s);try{const r=await db.rpc('qp_order_directory',{p_state:s.mode==='active'?'active':'closed',p_date:s.date||null,p_service:s.service==='all'?null:s.service,p_query:s.search.trim(),p_offset:s.offset});if(r.error)throw r.error;if(ds!==s||s.owner!==owner()||seq!==s.seq)return;s.rows=r.data||[];s.error='';}catch{if(ds===s&&seq===s.seq){s.rows=[];s.error='Não foi possível consultar os pedidos.';}}finally{if(ds===s&&seq===s.seq){s.loading=false;drawDirectory(s);}}}
+function drawDirectory(s){if(ds!==s)return;directory.replaceChildren();const h=el('div',null,'qpDirectoryHeader');h.append(el('h2','Pedidos'),btn('Fechar',closeDirectory));directory.append(h);
+const tabs=el('div',null,'qpDirectoryTabs');for(const [mode,label] of [['active','Ativos'],['closed','Histórico']]){const b=btn(label,()=>{s.mode=mode;s.offset=0;s.detail=null;void loadDirectory(s);});b.setAttribute('aria-pressed',String(s.mode===mode));tabs.append(b);}directory.append(tabs);
+if(s.detail){const o=s.detail;directory.append(btn('Voltar à lista',()=>{s.detail=null;drawDirectory(s);}),el('h3','Mesa '+o.table_number+' · '+o.service_date));for(const l of o.lines){const row=el('div',null,'qpDirectoryLine'),item=el('div',l.quantity+' × '+label(l));if(l.notes)item.append(el('small',l.notes));row.append(item,el('strong',money(l.quantity*l.cents)));directory.append(row);}directory.append(el('p','Total: '+money(o.total_cents),'qpDirectoryTotal'));if(o.notes)directory.append(el('p',o.notes));return;}
+const filters=el('form',null,'qpDirectoryFilters'),q=el('input');q.type='search';q.placeholder='Pesquisar mesa ou artigo…';q.value=s.search;const d=el('input');d.type='date';d.value=s.date;d.setAttribute('aria-label','Data');const service=el('select');service.setAttribute('aria-label','Serviço');for(const [v,l] of [['all','Todos os serviços'],['lunch','Almoço'],['dinner','Jantar']]){const opt=el('option',l);opt.value=v;service.append(opt);}service.value=s.service;
+const submit=el('button','Pesquisar','qpDirectoryPrimary');submit.type='submit';filters.append(q,d,service,submit);filters.onsubmit=e=>{e.preventDefault();s.search=q.value;s.date=d.value;s.service=service.value;s.offset=0;void loadDirectory(s);};directory.append(filters);
+if(s.loading){directory.append(el('p','A consultar pedidos…'));return;}if(s.error){directory.append(el('p',s.error));return;}if(!s.rows.length)directory.append(el('p',s.mode==='active'?'Sem pedidos ativos.':'Sem pedidos encerrados.'));
+for(const o of s.rows){const b=btn('',()=>{if(s.mode==='active'&&o.can_edit&&!qpReadOnly()){closeDirectory();setTab('tables');void window.qpTablesTarget?.(o.service_date,o.service,o.group_id,'order',o.occupancy_id);}else{s.detail=o;drawDirectory(s);}},'qpDirectoryRow');b.append(el('strong',String(o.table_number),'qpDirectoryNumber'));const info=el('span',null,'qpDirectoryInfo');info.append(el('strong','Mesa '+o.table_number),el('small',o.service_date+' · '+(o.service==='lunch'?'Almoço':'Jantar')+' · '+o.lines.reduce((a,l)=>a+l.quantity,0)+' artigos'));b.append(info,el('strong',money(o.total_cents)));directory.append(b);}
+const paging=el('div',null,'qpDirectoryFilters'),prev=btn('Anterior',()=>{s.offset=Math.max(0,s.offset-50);void loadDirectory(s);}),next=btn('Seguinte',()=>{s.offset+=50;void loadDirectory(s);});prev.disabled=s.offset===0;next.disabled=s.rows.length<50;paging.append(prev,next);directory.append(paging);
+}
+const moreOrders=document.getElementById('moreOrders');if(moreOrders){moreOrders.hidden=false;moreOrders.onclick=openDirectory;}
+
+const previousBack=window.qpBack;window.qpBack=()=>{if(confirmDialog?.open){confirmDialog.close('cancel');return true;}if(dlg.open){if(session?.customOverlay?.isConnected){session.customOverlay.remove();session.customOverlay=null;}else close();return true;}if(directory.open){if(ds?.detail){ds.detail=null;drawDirectory(ds);}else closeDirectory();return true;}return previousBack?.();};
 })();

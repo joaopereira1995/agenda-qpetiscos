@@ -57,3 +57,41 @@ begin
  return jsonb_build_object('id',o.id,'revision',o.revision,'lines',o.lines,'total_cents',o.total_cents,'notes',o.notes);
 end $$;
 
+
+-- Read-only directory, subject to existing account RLS.
+create or replace function public.qp_order_directory(p_state text,p_date date,p_service text,p_query text,p_offset integer)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.updated_at desc,x.id),'[]'::jsonb) from (
+ select o.id,o.group_id,o.state,o.lines,o.notes,o.total_cents,o.updated_at,g.table_number,l.service_date,l.service,
+ (select t.id from public.table_occupancy t where t.user_id=o.user_id and t.group_id=o.group_id and t.released_at is null and t.invalidated_at is null limit 1) occupancy_id,
+ (o.state='active' and l.closed_at is null and exists(select 1 from public.table_occupancy t where t.user_id=o.user_id and t.group_id=o.group_id and t.released_at is null and t.invalidated_at is null)) can_edit
+ from public.qp_orders o join public.table_groups g on g.id=o.group_id and g.user_id=o.user_id join public.table_layouts l on l.id=g.layout_id and l.user_id=o.user_id
+ where o.user_id=auth.uid() and o.state=p_state and (p_date is null or l.service_date=p_date) and (p_service is null or l.service=p_service)
+ and (coalesce(trim(p_query),'')='' or position(lower(trim(p_query)) in lower('Mesa '||g.table_number::text||' '||o.lines::text))>0)
+ order by o.updated_at desc,o.id limit 50 offset greatest(coalesce(p_offset,0),0)
+ ) x
+$$;
+revoke all on function public.qp_order_directory(text,date,text,text,integer) from public,anon,authenticated;
+grant execute on function public.qp_order_directory(text,date,text,text,integer) to authenticated;
+
+CREATE OR REPLACE FUNCTION qp_tables_b5_private.widget_release_g2(p_date date, p_service text, p_group uuid, p_expected_revision bigint, p_expected_occupancy uuid, p_device uuid, p_profile text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE u uuid:=public.qp_perf_require_actor(p_device,p_profile); l public.table_layouts%ROWTYPE; a public.table_occupancy%ROWTYPE; t timestamptz;
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.devices WHERE id=p_device AND user_id=u AND platform<>'system') THEN RAISE EXCEPTION 'QP_DEVICE_NOT_AUTHORIZED' USING ERRCODE='42501'; END IF;
+ IF p_date IS NULL OR p_service IS NULL OR p_service NOT IN ('lunch','dinner') OR p_group IS NULL OR p_expected_occupancy IS NULL OR p_expected_revision IS NULL THEN RAISE EXCEPTION 'QP_INVALID_RELEASE' USING ERRCODE='22023'; END IF;
+ PERFORM qp_tables_b5_private.lock_owner(u); IF EXISTS(SELECT 1 FROM public.qp_orders WHERE user_id=u AND group_id=p_group AND state='active') OR EXISTS(SELECT 1 FROM qp_orders_private.edit_locks WHERE user_id=u AND group_id=p_group AND expires_at>clock_timestamp()) THEN RAISE EXCEPTION 'QP_ORDER_REVIEW_REQUIRED' USING ERRCODE='23514'; END IF; t:=qp_tables_b5_private.b6_now();
+ SELECT * INTO l FROM public.table_layouts WHERE user_id=u AND service_date=p_date AND service=p_service FOR UPDATE;
+ IF NOT FOUND OR l.closed_at IS NOT NULL OR l.revision<>p_expected_revision OR NOT qp_tables_b5_private.b6_eligible(p_date,p_service,t) THEN RAISE EXCEPTION 'QP_LAYOUT_CONFLICT' USING ERRCODE='40001'; END IF;
+ SELECT o.* INTO a FROM public.table_occupancy o JOIN public.table_groups g ON g.id=o.group_id AND g.user_id=o.user_id WHERE o.user_id=u AND o.group_id=p_group AND g.layout_id=l.id AND o.id=p_expected_occupancy AND o.released_at IS NULL;
+ IF NOT FOUND THEN RAISE EXCEPTION 'QP_LAYOUT_CONFLICT' USING ERRCODE='40001'; END IF;
+ UPDATE public.table_occupancy SET released_at=greatest(t,occupied_at),release_reason='manual',released_by=p_device WHERE id=a.id AND user_id=u;
+ UPDATE public.table_layouts SET revision=revision+1 WHERE id=l.id AND user_id=u;
+ INSERT INTO public.table_history(user_id,layout_id,device_id,action,old_data,new_data) VALUES(u,l.id,p_device,'release',jsonb_build_object('occupancy_id',a.id,'event_id',a.event_id),jsonb_build_object('group_id',p_group,'profile',p_profile));
+ RETURN public.qp_b6_read(p_date,p_service);
+END $function$
+;
