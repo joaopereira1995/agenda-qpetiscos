@@ -14,7 +14,7 @@ const css=el('style');css.textContent=`
 #qpOrderEditor::backdrop{background:#0008}
 #qpOrderEditor button{font:inherit;min-height:40px;padding:8px 12px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;cursor:pointer}
 #qpOrderEditor button:disabled{opacity:.5;cursor:default}
-#qpOrderEditor button[aria-pressed=true],#qpOrderEditor .qpOrderPrimary{background:var(--accent,#966039);color:#fff;border-color:transparent}
+#qpOrderEditor button[aria-pressed=true],#qpOrderEditor .qpOrderPrimary{background:var(--accent,#966039);color:var(--accenttext,#fff);border-color:transparent}
 #qpOrderEditor .qpOrderHead,#qpOrderEditor .qpOrderFoot{display:flex;align-items:center;gap:8px;padding:12px;flex-shrink:0;border-bottom:1px solid #8885}
 #qpOrderEditor .qpOrderFoot{border-top:1px solid #8885;border-bottom:0;justify-content:space-between}
 #qpOrderEditor .qpOrderHead h2{flex:1;margin:0;font-size:1.15rem}
@@ -22,12 +22,12 @@ const css=el('style');css.textContent=`
 #qpOrderEditor .qpOrderCats button{white-space:nowrap}
 #qpOrderEditor .qpOrderBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,36%);flex:1;min-height:0;overflow:hidden}
 #qpOrderEditor .qpOrderProducts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px;padding:12px;overflow:auto}
-#qpOrderEditor .qpOrderProduct{text-align:left;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:74px;background:var(--card,transparent)}
+#qpOrderEditor .qpOrderProduct{text-align:left;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:74px;background:var(--panel,transparent)}
 #qpOrderEditor .qpOrderLines{overflow:auto;padding:12px;border-left:1px solid #8885}
 #qpOrderEditor .qpOrderLine{padding:10px 0;border-bottom:1px solid #8885}
 #qpOrderEditor .qpOrderLine small,#qpOrderEditor .qpOrderProduct small{display:block}
 #qpOrderEditor .qpOrderQty{display:flex;gap:8px;align-items:center;justify-content:flex-end}
-#qpOrderEditor input,#qpOrderEditor textarea,#qpOrderEditor select{font:inherit;color:inherit;background:var(--card,transparent);border:1px solid currentColor;border-radius:8px;padding:8px;box-sizing:border-box;width:100%}
+#qpOrderEditor input,#qpOrderEditor textarea,#qpOrderEditor select{font:inherit;color:inherit;background:var(--panel,transparent);border:1px solid currentColor;border-radius:8px;padding:8px;box-sizing:border-box;width:100%}
 #qpOrderEditor .qpOrderStatus{margin:0;padding:4px 12px;min-height:1.5em}
 #qpOrderEditor .qpOrderPanel{padding:12px;overflow:auto}
 @media(max-width:767px){#qpOrderEditor .qpOrderBody{display:block}#qpOrderEditor .qpOrderProducts,#qpOrderEditor .qpOrderLines{height:100%;box-sizing:border-box}#qpOrderEditor .qpOrderLines{display:none;border:0}#qpOrderEditor.qpOrderCart .qpOrderProducts{display:none}#qpOrderEditor.qpOrderCart .qpOrderLines{display:block}}
@@ -92,7 +92,7 @@ async function submit(s){
  s.pending={id:uuid(),revision:s.revision,lines:copy(s.lines),notes:s.notes};
  if(!save(s)){s.pending=null;status(s,'Não foi possível guardar o rascunho. Envio interrompido.');return;}}
  s.busy=true;render(s);
- try{if(!await lease(s))throw Object.assign(new Error('locked'),{code:'55P03'});const p=s.pending;const result=await db.rpc('qp_order_submit',{p_group:s.group,p_device:s.device,p_expected:p.revision,p_request:p.id,p_lines:p.lines.map(x=>({id:x.id,quantity:x.quantity,notes:x.notes})),p_notes:p.notes,p_token:s.token});if(result.error)throw result.error;if(session!==s||s.owner!==owner())return;const v=result.data;if(!v||!Number.isInteger(Number(v.revision)))throw new Error('Resposta inválida');s.revision=Number(v.revision);s.confirmed=copy(v.lines);s.lines=copy(v.lines);s.notes=s.confirmedNotes=v.notes||'';s.pending=null;clear(s);status(s,'Pedido enviado.');s.refresh?.();}
+ try{if(!await lease(s))throw Object.assign(new Error('locked'),{code:'55P03'});const p=s.pending;const result=await db.rpc('qp_order_submit',{p_group:s.group,p_device:s.device,p_expected:p.revision,p_request:p.id,p_lines:p.lines.map(x=>({id:x.id,quantity:x.quantity,notes:x.notes})),p_notes:p.notes,p_token:s.token});if(result.error)throw result.error;if(session!==s||s.owner!==owner())return;const v=result.data;if(!v||!Number.isInteger(Number(v.revision)))throw new Error('Resposta inválida');s.revision=Number(v.revision);s.confirmed=copy(v.lines);s.lines=copy(v.lines);s.notes=s.confirmedNotes=v.notes||'';s.pending=null;clear(s);status(s,'Pedido enviado.');void window.qpOrderRefreshBadges(true);s.refresh?.();}
  catch(e){if(session===s){status(s,e.code==='40001'?'Pedido alterado noutro dispositivo. Fecha e revê antes de repetir.':'Envio não confirmado. Rascunho preservado; podes repetir.');if(e.code==='40001'||e.code==='22023'||e.code==='23514'||e.code==='42501'){s.pending=null;save(s);if(e.code==='40001'||e.code==='42501')s.ready=false;}if(e.code==='55P03')s.ready=false;}}
  finally{s.busy=false;if(session===s)render(s);}
 }
@@ -108,6 +108,9 @@ window.qpOrderOpen=async function(group,number,refresh){
  finally{s.busy=false;if(session===s)render(s);}
 };
 window.qpOrderHasDraft=function(group){const who=owner();if(!who)return false;return !!loadDraft({group,owner:who});};
-window.qpOrderClose=async function(c,base,occ){if(!owner()||qpReadOnly())throw new Error('Edição indisponível.');const group=occ.group_id;if(window.qpOrderHasDraft(group))throw new Error('Resolve primeiro o rascunho do pedido.');const r=await db.from('qp_orders').select('id,revision,total_cents,lines').eq('group_id',group).eq('state','active').maybeSingle();if(r.error)throw r.error;if(!r.data)return false;const o=r.data;const summary=o.lines.map(x=>x.quantity+' × '+label(x)).join('\\n');if(!window.confirm('Libertar mesa e encerrar pedido?\\n'+summary+'\\nTotal: '+money(o.total_cents)))return null;const res=await db.rpc('qp_order_close',{p_date:c.date,p_service:c.service,p_group:group,p_expected_layout:base.revision,p_occupancy:occ.id,p_device:device.id,p_expected_order:o.revision,p_request:uuid()});if(res.error)throw res.error;return true;};
+window.qpOrderClose=async function(c,base,occ){if(!owner()||qpReadOnly())throw new Error('Edição indisponível.');const group=occ.group_id;if(window.qpOrderHasDraft(group))throw Object.assign(new Error('Resolve primeiro o rascunho do pedido.'),{qpB5Message:'Resolve primeiro o rascunho do pedido.'});const r=await db.from('qp_orders').select('id,revision,total_cents,lines').eq('group_id',group).eq('state','active').maybeSingle();if(r.error)throw r.error;if(!r.data)return false;const o=r.data;const summary=o.lines.map(x=>x.quantity+' × '+label(x)).join('\n');if(!window.confirm('Libertar mesa e encerrar pedido?\n'+summary+'\nTotal: '+money(o.total_cents)))return null;const res=await db.rpc('qp_order_close',{p_date:c.date,p_service:c.service,p_group:group,p_expected_layout:base.revision,p_occupancy:occ.id,p_device:device.id,p_expected_order:o.revision,p_request:uuid()});if(res.error)throw res.error;void window.qpOrderRefreshBadges(true);return true;};
+let badgeOwner='',badgeTime=0,badgeBusy=false,activeGroups=new Set();
+window.qpOrderActive=group=>badgeOwner===user?.id&&activeGroups.has(group);
+window.qpOrderRefreshBadges=async function(force=false){const who=user?.id;if(who!==badgeOwner){activeGroups=new Set();badgeOwner=who;badgeTime=0;}if(!who||!navigator.onLine||badgeBusy||(!force&&Date.now()-badgeTime<10000))return;badgeBusy=true;try{const r=await db.from('qp_orders').select('group_id').eq('state','active');if(r.error||who!==user?.id)return;badgeTime=Date.now();const next=new Set(r.data.map(x=>x.group_id));const changed=next.size!==activeGroups.size||[...next].some(x=>!activeGroups.has(x));activeGroups=next;if(changed)window.qpTablesRefresh?.();}finally{badgeBusy=false;}};
 const previousBack=window.qpBack;window.qpBack=()=>{if(dlg.open){close();return true;}return previousBack?.();};
 })();
