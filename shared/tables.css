@@ -126,3 +126,24 @@ html.qpDesktop .qp15 .qpTablesWorkspace{grid-template-columns:minmax(0,1.15fr) m
 html.qpDesktop .qp15.qpTablesCollapsed .qpTablesWorkspace{grid-template-columns:1fr}
 @media(max-width:900px){html.qpDesktop .qp15 .qpTablesWorkspace{grid-template-columns:1fr}html.qpDesktop .qp15 .qpTablesSide{max-height:none;overflow:visible}}
 @media(max-width:385px){.qp15 .qp15Actions{grid-template-columns:1fr}}
+
+/* PROT-15 layout: explicit text and backgrounds, responsive side panel. */
+.qp15 .qpTablesSide{display:flex;flex-direction:column;gap:10px;min-width:0}
+.qp15 #qpTablesCollapse{display:inline-flex}
+.qp15.qpTablesCollapsed .qpTablesSide{display:none!important}
+.qp15 .qp15Identity{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+.qp15 .qp15Identity>div{display:flex;align-items:center;gap:8px;min-width:0}
+.qp15 .qp15Identity svg{width:16px;height:16px;flex:none;color:var(--fg)}
+.qp15 .qp15Identity strong,.qp15 .qp15Identity small{display:block;overflow-wrap:anywhere}
+.qp15 .qp15Identity small{margin-top:3px;font-size:11px}
+.qp15 .qpTablesStat.qpFreeStat{background:var(--qp-b6-free-bg);color:var(--qp-b6-free-text);border-color:var(--qp-b6-free-line)}
+.qp15 .qpTablesStat.qpOccupiedStat{background:var(--qp-b6-occupied-bg);color:var(--qp-b6-occupied-text);border-color:var(--qp-b6-occupied-line)}
+.qp15 .qpTablesStat.qpReservedStat{background:var(--qp-table-reserve-bg);color:var(--qp-table-reserve-text);border-color:var(--qp-table-reserve-line)}
+.qp15 .qpTablesStat :is(small,strong,svg){color:inherit!important}
+.qp15 .qpTablesStat{font-weight:650}
+html.qpDesktop #tablesPanel .qp15 .qpTablesWorkspace{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+html.qpDesktop #tablesPanel .qp15.qpTablesCollapsed .qpTablesWorkspace{grid-template-columns:1fr}
+html.qpDesktop #tablesPanel .qp15 .qpTablesSideCard .qpTablesPanelHead{padding:10px 12px}
+html.qpDesktop #tablesPanel .qp15 .qpTablesSide .qpTablesPanelBody{padding:12px}
+@media(max-width:1000px){html.qpDesktop #tablesPanel .qp15 .qpTablesWorkspace{grid-template-columns:1fr;height:auto}html.qpDesktop #tablesPanel .qp15 .qpTablesSide{overflow:visible}.qp15 .qpTablesWorkspace{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.qp15 .qpTablesStats{margin-bottom:10px}}
+@media(max-width:767px){.qp15 .qpTablesStat{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 3px;gap:3px}.qp15 .qpTablesStat strong{font-size:20px}.qp15 .qpTablesStat svg{width:14px;height:14px}.qp15 .qpTablesSideCard .qpTablesPanelHead{padding:10px}.qp15 .qpTablesPanelBody{padding:10px}}

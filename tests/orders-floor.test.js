@@ -7,7 +7,7 @@ fs.mkdirSync('qa-orders',{recursive:true});
 try{for(const [width,height] of [[1366,900],[820,1100],[390,844]])for(const theme of ['white','night','lightbrown','brown']){
  const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,isMobile:width<500});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><html class="'+(width>=768?'qpDesktop':'')+'" data-theme="'+theme+'"><body><main><section id="tablesPanel"><div class="qpTablesHeading"></div><div id="tablesHost"></div></section><div id="syncBanner"></div></main></body></html>');
- await page.addStyleTag({content:read('shared/themes.css')+'\n'+read('shared/base.css')+'\n'+read('shared/tables.css')});
+ await page.addStyleTag({content:read('shared/themes.css')+'\n'+read('shared/base.css')+'\n'+(width>=768?read('desktop/desktop.css')+'\n':'')+read('shared/tables.css')});
  await page.addScriptTag({content:`
  const qpBeta=true,user={id:'qa'},device={id:'qa-device'},busy=false,tab='tables',searching=false,events=[{id:'reservation'}],qpReadOnly=()=>false,today=()=> '2026-12-10',iso=d=>d.toISOString().slice(0,10),refresh=async()=>{},feedback=()=>{},openForm=()=>{},showDetails=e=>window.reservation=e.id,qi=()=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4H20V20H4Z"/></svg>';
  `+prefix+`
@@ -22,7 +22,7 @@ try{for(const [width,height] of [[1366,900],[820,1100],[390,844]])for(const them
  `});
  const table=n=>page.locator('.qpTable[data-table="'+n+'"]');
  const detail=page.locator('#qpTablesDetail');
- await table(4).locator('rect').first().click();assert.equal(await page.evaluate(()=>window.orderOpens.length),0);assert.equal(await detail.getByRole('button',{name:'Pedido de mesa',exact:true}).count(),1);assert.equal(await detail.getByRole('button',{name:'Libertar mesa',exact:true}).count(),1);
+ await table(4).locator('rect').first().click();await detail.getByRole('button',{name:'Pedido de mesa',exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.orderOpens.length),0);assert.equal(await detail.getByRole('button',{name:'Pedido de mesa',exact:true}).count(),1);assert.equal(await detail.getByRole('button',{name:'Libertar mesa',exact:true}).count(),1);
  const primary=await detail.getByRole('button',{name:'Pedido de mesa',exact:true}).evaluate(e=>({bg:getComputedStyle(e).backgroundColor,fg:getComputedStyle(e).color}));assert.notEqual(primary.bg,'rgba(0, 0, 0, 0)');assert.notEqual(primary.bg,primary.fg);
  await page.screenshot({path:'qa-orders/floor-'+width+'-'+theme+'.png',fullPage:true});
  await detail.getByRole('button',{name:'Pedido de mesa',exact:true}).click();assert.deepEqual(await page.evaluate(()=>window.orderOpens),[['group-4',4]]);

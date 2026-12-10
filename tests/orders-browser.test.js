@@ -50,6 +50,7 @@ for(const [width,height] of [[1366,768],[390,844]]){
  await page.locator('.qpOrderSend').click();await page.waitForFunction(()=>!!request);const submitted=await page.evaluate(()=>request);
  assert.equal(submitted.p_lines[0].quantity,2);assert.equal(submitted.p_lines[0].id,'2-1-1');assert.equal(submitted.p_lines[0].notes,'SEM OVO · Bem passado');
  await page.getByText('Pedido enviado.',{exact:true}).waitFor();
+ if(width<500)await page.locator('.qpOrderCartTitle').getByRole('button',{name:'Voltar à ementa',exact:true}).click();
  await page.locator('#qpOrderEditor').getByRole('button',{name:'Fechar',exact:true}).click();
  await page.evaluate(()=>{window.confirm=()=>{throw Error('Native confirm forbidden');};window.closeResult=qpOrderClose({date:'2026-12-10',service:'dinner'},{revision:1},{id:'occ',group_id:'qa-group'});});
  const confirmation=page.locator('#qpOrderConfirm');await confirmation.waitFor();
