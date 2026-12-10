@@ -42,7 +42,10 @@ jobs:
           test -n "$FIREBASE_CONFIG"
           printf '%s' "$FIREBASE_CONFIG" | base64 --decode > android-app/app/google-services.json
           python -c "import json; d=json.load(open('android-app/app/google-services.json')); assert d['project_info']['project_id']=='agenda-qpetiscos-test'"
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
       - name: Compile native QA
         working-directory: android-app
         run: gradle assembleDebug assembleDebugAndroidTest -PqpBeta=true --no-daemon
