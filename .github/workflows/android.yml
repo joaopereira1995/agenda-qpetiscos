@@ -36,6 +36,7 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/orders-browser.test.js
           node tests/orders-floor.test.js
+          node tests/orders-menu.test.js
 
       - name: Evidência visual Android TEST
         if: github.ref_name == 'develop' && always()

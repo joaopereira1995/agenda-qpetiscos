@@ -325,6 +325,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&device)nt
 const ntBackOriginal=window.qpBack;window.qpBack=()=>{for(const id of ['ntHistory','ntDetail','ntForm'])if($(id).open){$(id).close();return true;}if(ntBackOriginal())return true;if(tab==='notes'){setTab('more');return true;}return false;};
 
 document.querySelectorAll('[data-mg]').forEach(el=>el.innerHTML=mgIcon(el.dataset.mg));
+function qpOrdersMenuRefresh(){const b=$('moreOrders');if(!b)return;b.hidden=!qpBeta;if(!qpBeta)return;b.onclick=()=>{if(typeof window.qpOrderDirectoryOpen==='function')window.qpOrderDirectoryOpen();else feedback('Módulo de pedidos indisponível. Atualiza a aplicação.','warning');};}
+qpOrdersMenuRefresh();
+document.addEventListener('qp-orders-ready',qpOrdersMenuRefresh);
 
 
 // Read-only printed menu; local data, no network or database operations.

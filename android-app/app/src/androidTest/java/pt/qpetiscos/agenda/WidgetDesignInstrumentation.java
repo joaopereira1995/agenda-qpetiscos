@@ -34,10 +34,10 @@ public final class WidgetDesignInstrumentation extends Instrumentation {
         try {
             runOnMainSync(()->{try{runDesign();}catch(Throwable e){error[0]=e;}});
             if(error[0]!=null)throw new AssertionError("Native QA failed",error[0]);
-            result.putString("stream","\nB962_NATIVE_QA_PASS assertions="+assertions+"\n");
+            result.putString("stream","\nB968_NATIVE_QA_PASS assertions="+assertions+"\n");
             finish(Activity.RESULT_OK,result);
         } catch(Throwable e) {
-            result.putString("stream","\nB962_NATIVE_QA_FAIL "+android.util.Log.getStackTraceString(e)+"\n");
+            result.putString("stream","\nB968_NATIVE_QA_FAIL "+android.util.Log.getStackTraceString(e)+"\n");
             finish(Activity.RESULT_CANCELED,result);
         }
     }
@@ -88,6 +88,8 @@ public final class WidgetDesignInstrumentation extends Instrumentation {
         render(c,view,scopeObject,cache,snap,scope,ids,0,380,480,5,true,"light","Ocupar sem reserva");
         render(c,view,scopeObject,cache,snap,scope,ids,1,380,480,2,true,"dark","Confirmar chegada");
         render(c,view,scopeObject,cache,snap,scope,ids,2,380,480,7,true,"contrast","Libertar mesa");
+        render(c,view,scopeObject,cache,snap,scope,ids,0,460,600,7,true,"occupied-large","Libertar mesa");
+        render(c,view,scopeObject,cache,snap,scope,ids,1,220,240,7,true,"occupied-small","Libertar mesa");
         render(c,view,scopeObject,cache,snap,scope,ids,0,220,240,5,true,"compact","Ocupar sem reserva");
         render(c,view,scopeObject,cache,snap,scope,ids,0,460,600,5,true,"large","Ocupar sem reserva");
         render(c,view,scopeObject,cache,snap,scope,ids,0,380,480,5,false,"offline","");
@@ -136,9 +138,11 @@ public final class WidgetDesignInstrumentation extends Instrumentation {
             ViewGroup targets=(ViewGroup)widget.findViewById(R.id.tw_targets);
             boolean fallback=widget.findViewById(R.id.tw_fallback).getVisibility()==View.VISIBLE;
             check(targets.getChildCount()>=9,name+" table hit targets");
-            check(fallback?widget.findViewById(R.id.tw_action).getVisibility()==View.VISIBLE:targets.getChildCount()==10||widget.findViewById(R.id.tw_action).getVisibility()==View.VISIBLE,name+" action accessible");
+            check(fallback?widget.findViewById(R.id.tw_action).getVisibility()==View.VISIBLE:targets.getChildCount()>=10||widget.findViewById(R.id.tw_action).getVisibility()==View.VISIBLE,name+" action accessible");
+            if(number==7){View order=widget.findViewById(R.id.tw_order),release=widget.findViewById(R.id.tw_action);boolean footerPair=order.getVisibility()==View.VISIBLE&&release.getVisibility()==View.VISIBLE&&order.hasOnClickListeners()&&release.hasOnClickListeners()&&order.getWidth()>0&&release.getWidth()>0;boolean mapOrder=false,mapRelease=false;for(int j=0;j<targets.getChildCount();j++){View t=targets.getChildAt(j).findViewById(R.id.tw_hit);if(t==null)continue;String desc=String.valueOf(t.getContentDescription());if(t.hasOnClickListeners()&&t.getWidth()>0&&t.getHeight()>0){if(desc.equals("Abrir pedido"))mapOrder=true;if(desc.equals("Libertar mesa"))mapRelease=true;}}check(footerPair||(mapOrder&&mapRelease),name+" two independent visible clickable controls");}else check(widget.findViewById(R.id.tw_order).getVisibility()!=View.VISIBLE,name+" no order on nonoccupied table");
         }else{
             check(widget.findViewById(R.id.tw_action).getVisibility()!=View.VISIBLE,name+" no unsafe action");
+            check(widget.findViewById(R.id.tw_order).getVisibility()!=View.VISIBLE,name+" no unsafe order");
             check(text(widget,R.id.tw_free).getText().toString().startsWith("—"),name+" unavailable counts");
         }
         Bitmap b=Bitmap.createBitmap(wp,hp,Bitmap.Config.ARGB_8888);host.draw(new Canvas(b));
