@@ -19,4 +19,10 @@ final class TablesWidgetModel {
     static boolean validRect(int v,int x,int y,int w,int h){return w>0&&h>0&&x>=10&&y>=40&&x+w<=330&&y+h<=bottom(v)&&!(x+w>right(v)&&y+h>94);}
     static boolean overlap(int[] a,int[] b){return a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];}
     private TablesWidgetModel(){}
+
+    // Missing/stale order metadata must never enable a direct release.
+    static boolean releaseNeedsApp(boolean unknown,String groupId,String activeGroupJson){
+        if(unknown||groupId==null||groupId.isEmpty()||activeGroupJson==null)return true;
+        return activeGroupJson.contains("\""+groupId+"\"");
+    }
 }

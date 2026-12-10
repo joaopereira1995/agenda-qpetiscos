@@ -95,3 +95,12 @@ BEGIN
  RETURN public.qp_b6_read(p_date,p_service);
 END $function$
 ;
+
+-- Existing snapshot shape plus TEST order metadata for preserving direct widget release.
+create or replace function public.qp_order_widget_read(p_date date,p_service text)
+returns jsonb language sql security invoker set search_path='' as $$
+ select public.qp_b6_read(p_date,p_service)||jsonb_build_object('active_order_groups',
+ coalesce((select jsonb_agg(o.group_id) from public.qp_orders o join public.table_groups g on g.id=o.group_id and g.user_id=o.user_id join public.table_layouts l on l.id=g.layout_id and l.user_id=o.user_id where o.user_id=auth.uid() and o.state='active' and l.service_date=p_date and l.service=p_service),'[]'::jsonb))
+$$;
+revoke all on function public.qp_order_widget_read(date,text) from public,anon,authenticated;
+grant execute on function public.qp_order_widget_read(date,text) to authenticated;

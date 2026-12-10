@@ -224,7 +224,7 @@ async function submit(s){
  finally{s.busy=false;if(session===s)render(s);}
 }
 window.qpOrderOpen=async function(group,number,refresh,service){
- if(!group||!owner()||qpReadOnly()||!navigator.onLine||session)return;
+ if(!group||!owner()||qpReadOnly()||!navigator.onLine)return;if(session){if(session.group===group&&session.owner===owner())return;if(session.busy){feedback('Termina o envio em curso antes de mudar de mesa.','warning');return;}close();}
  const s={group,number,service,owner:owner(),device:device.id,refresh,category:'QFrancesinhas',search:'',cart:false,busy:true,ready:false,token:uuid(),leaseUntil:0,lastRenew:0,revision:0,lines:[],confirmed:[],notes:'',confirmedNotes:'',pending:null,message:'A consultar pedido…'};
  session=s;dlg.showModal();render(s);
  try{if(!await lease(s)){status(s,'Outro funcionário está a editar este pedido.');return;}const r=await db.from('qp_orders').select('id,revision,lines,notes').eq('group_id',group).eq('state','active').maybeSingle();if(r.error)throw r.error;if(session!==s||s.owner!==owner())return;
