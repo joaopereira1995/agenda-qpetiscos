@@ -71,6 +71,9 @@ const css=el('style');css.textContent=`
 #qpOrderEditor .qpOrderMuted{color:var(--qpMuted);font-size:12px}
 #qpOrderEditor .qpOrderCustomFooter{position:sticky;bottom:-15px;background:var(--bg);padding:8px 0 4px}
 #qpOrderEditor .qpOrderCustomFooter button{width:100%}
+#qpOrderEditor .qpOrderSearch{display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid var(--qpBorder);flex-shrink:0}
+#qpOrderEditor .qpOrderSearch input{min-width:0;flex:1}
+@media(min-width:768px){#qpOrderEditor .qpOrderCartButton{display:none}}
 @media(min-width:768px) and (max-width:900px){#qpOrderEditor .qpOrderBody{grid-template-columns:minmax(0,55fr) minmax(205px,45fr)}}
 @media(max-width:767px){#qpOrderEditor .qpOrderProducts{grid-template-columns:repeat(2,minmax(0,1fr))}#qpOrderEditor .qpOrderProduct{min-height:70px}#qpOrderEditor .qpOrderOverlay{align-items:flex-end;padding:0}#qpOrderEditor .qpOrderPanel{width:100%;max-height:94dvh;border-radius:12px 12px 0 0}}
 `;document.head.append(css);
@@ -95,38 +98,41 @@ setInterval(()=>{const s=session;if(!s)return;if(s.owner!==owner()||qpReadOnly()
 function doseLabel(v){return v.variant==='Meia dose'?'1/2':v.variant==='Inteira'||v.variant==='1 dose'?'1':v.variant;}
 function label(item){return (doseLabel(item)==='1/2'?'1/2 ':'')+item.name+(!['','1','1/2'].includes(doseLabel(item))?' · '+item.variant:'');}
 function options(item){let ingredients=['QPetiscos','QFrancesinhas','QHambúrguer','QPratos','QCachorro','Prego Madeirense','QPequeninos','QAcompanhamentos'].includes(item.category)?item.description.split(/,\s*|\s+e\s+/).filter(Boolean):[],variants=['QSobremesas','QSangrias','QBebidas'].includes(item.category)&&item.description?item.description.split(/\s+ou\s+|,\s*/).filter(Boolean):[];if(item.name==='QBelo Prego em Prato'){variants=['Bife de vaca','Frango'];ingredients=ingredients.filter(n=>n!=='Bife de vaca ou frango')}if(item.name==='Tábua de Presunto ou Chouriço')variants=['Presunto','Chouriço'];if(item.name==='Cerveja Super Bock, Sagres (0,33 L)')variants=['Super Bock','Sagres'];return {ingredients,variants};}
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function render(s){
  if(session!==s)return;
- dlg.replaceChildren();dlg.classList.toggle('qpOrderCart',s.cart);
- const head=el('div',null,'qpOrderHead');head.append(el('h2','Mesa '+s.number),btn('Fechar',close));dlg.append(head);
+ s.customOverlay=null;
+ const lastCats=dlg.querySelector('.qpOrderCats')?.scrollLeft||0,lastProducts=dlg.querySelector('.qpOrderProducts')?.scrollTop||0,lastLines=dlg.querySelector('.qpOrderLines')?.scrollTop||0;dlg.replaceChildren();dlg.classList.toggle('qpOrderCart',s.cart);
+ const head=el('div',null,'qpOrderHead');head.append(el('h2','Pedido · Mesa '+s.number),btn('Fechar',close));dlg.append(head);
  s.status=el('p',s.message||'','qpOrderStatus');s.status.setAttribute('role','status');dlg.append(s.status);
  const disabled=s.busy||!!s.pending||!allowed(s);
+ const searchBar=el('div',null,'qpOrderSearch');const search=el('input');search.type='search';search.placeholder='Pesquisar artigo…';search.value=s.search||'';searchBar.append(search,btn('×',()=>{s.search='';render(s);}));dlg.append(searchBar);
  const cats=el('div',null,'qpOrderCats');
- for(const cat of [...new Set(core.catalog.map(x=>x.category))]){const b=btn(cat,()=>{s.category=cat;s.cart=false;render(s);});b.setAttribute('aria-pressed',String(cat===s.category));cats.append(b);}
+ for(const cat of [...new Set(core.catalog.map(x=>x.category))]){const b=btn(cat,()=>{s.category=cat;s.search='';s.cart=false;render(s);});b.setAttribute('aria-pressed',String(cat===s.category));cats.append(b);}
  const catBar=el('div',null,'qpOrderCatBar');catBar.append(btn('‹',()=>cats.scrollBy({left:-Math.max(100,cats.clientWidth*.7),behavior:'smooth'})),cats,btn('›',()=>cats.scrollBy({left:Math.max(100,cats.clientWidth*.7),behavior:'smooth'})));dlg.append(catBar);
  const body=el('div',null,'qpOrderBody'), products=el('div',null,'qpOrderProducts'), lines=el('aside',null,'qpOrderLines');
- const items=core.catalog.filter(x=>x.category===s.category);
+ const q=norm(s.search?.trim());const items=core.catalog.filter(x=>q?norm(x.name+' '+x.category+' '+x.description).includes(q):x.category===s.category);
  const groups=new Map();for(const item of items){const k=item.id.split('-').slice(0,2).join('-');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(item);}
  for(const variants of groups.values()){
   const item=variants[variants.length-1], count=s.lines.filter(x=>variants.some(v=>v.id===x.id)).reduce((n,x)=>n+x.quantity,0);
   const b=btn('',()=>{if(disabled)return;if(variants.length===1&&!options(item).ingredients.length&&!options(item).variants.length){edit(s,()=>{s.lines=core.add(s.lines,item.id);});}else customize(s,variants);},'qpOrderProduct');
   b.disabled=disabled;b.append(el('strong',item.name));const prices=el('span',null,'qpOrderPrices');for(const v of variants)prices.append(el('span',(v.variant?doseLabel(v)+': ':'')+money(v.cents)));b.append(prices);if(count){b.classList.add('hasCount');b.append(el('span',String(count),'qpOrderCount'));}products.append(b);
  }
- lines.append(el('h3','Pedido'));
+ lines.append(el('h3','Pedido · Mesa '+s.number));
  if(!s.lines.length)lines.append(el('p','Sem artigos.'));
  if(s.staleDraft)lines.append(btn('Descartar rascunho antigo',()=>{if(!window.confirm('Eliminar o rascunho local antigo?'))return;clear(s);s.staleDraft=false;s.ready=true;status(s,'Rascunho descartado.');render(s);}));
- s.lines.forEach((item,i)=>{const row=el('div',null,'qpOrderLine');row.append(el('strong',label(item)),el('small',money(item.cents*item.quantity)));if(item.notes)for(const part of item.notes.split(' · '))row.append(el('small',part,/^SEM /i.test(part)?'qpOrderRemoved':'qpOrderMuted'));const actions=el('div',null,'qpOrderQty');const minus=btn('−',()=>edit(s,()=>{if(item.quantity===1)s.lines.splice(i,1);else s.lines[i]={...item,quantity:item.quantity-1};}));const plus=btn('+',()=>edit(s,()=>{if(item.quantity<999)s.lines[i]={...item,quantity:item.quantity+1};}));minus.disabled=plus.disabled=disabled;actions.append(minus,el('span',String(item.quantity)),plus);row.append(actions);lines.append(row);});
- const notes=el('textarea');notes.placeholder='Observações gerais';notes.maxLength=2000;notes.value=s.notes;notes.disabled=disabled;notes.oninput=()=>{if(!allowed(s))return;touch(s);s.notes=notes.value;if(changed(s))save(s);else clear(s);};lines.append(notes);body.append(products,lines);dlg.append(body);
+ s.lines.forEach((item,i)=>{const row=el('div',null,'qpOrderLine');row.append(el('strong',label(item)),el('small',money(item.cents*item.quantity)));if(item.notes)for(const part of item.notes.split(' · '))row.append(el('small',part,/^SEM /i.test(part)?'qpOrderRemoved':'qpOrderMuted'));const actions=el('div',null,'qpOrderQty');const minus=btn('−',()=>edit(s,()=>{if(item.quantity===1)s.lines.splice(i,1);else s.lines[i]={...item,quantity:item.quantity-1};}));const plus=btn('+',()=>edit(s,()=>{if(item.quantity<999)s.lines[i]={...item,quantity:item.quantity+1};}));minus.disabled=plus.disabled=disabled;const variants=core.catalog.filter(v=>v.id.split('-').slice(0,2).join('-')===item.id.split('-').slice(0,2).join('-'));const modify=btn('Editar',()=>customize(s,variants,i)),dup=btn('⧉',()=>edit(s,()=>{if(item.quantity<999)s.lines[i]={...item,quantity:item.quantity+1};})),remove=btn('×',()=>edit(s,()=>s.lines.splice(i,1)));modify.disabled=dup.disabled=remove.disabled=disabled;actions.append(minus,el('span',String(item.quantity)),plus,modify,dup,remove);row.append(actions);lines.append(row);});
+ const notes=el('textarea');notes.placeholder='Observações gerais';notes.maxLength=2000;notes.value=s.notes;notes.disabled=disabled;notes.oninput=()=>{if(!allowed(s))return;touch(s);s.notes=notes.value;if(changed(s))save(s);else clear(s);};lines.append(notes);body.append(products,lines);dlg.append(body);cats.scrollLeft=lastCats;products.scrollTop=lastProducts;lines.scrollTop=lastLines;search.oninput=()=>{const caret=search.selectionStart;s.search=search.value;render(s);const next=dlg.querySelector('.qpOrderSearch input');next?.focus();try{next?.setSelectionRange(caret,caret);}catch{}};
  const foot=el('div',null,'qpOrderFoot'), count=s.lines.reduce((a,x)=>a+x.quantity,0);
- const cart=btn(s.cart?'Ementa':'Pedido · '+count,()=>{s.cart=!s.cart;render(s);});foot.append(cart,el('strong',money(core.total(s.lines))));
- const send=btn(s.pending?'Repetir envio':'Enviar',()=>void submit(s),'qpOrderPrimary');send.disabled=s.busy||!allowed(s)||!s.lines.length;foot.append(send);dlg.append(foot);
+ const cart=btn(s.cart?'Ementa':'Ver pedido · '+count+' artigos',()=>{s.cart=!s.cart;render(s);},'qpOrderCartButton');foot.append(cart,el('strong',money(core.total(s.lines))));
+ const send=btn(s.pending?'Repetir envio':s.revision?'Atualizar pedido':'Enviar pedido',()=>void submit(s),'qpOrderPrimary');send.disabled=s.busy||!allowed(s)||!s.lines.length||(!s.pending&&!changed(s));foot.append(send);dlg.append(foot);
 }
-function customize(s,variants){
+function customize(s,variants,index=null){
  if(!allowed(s))return;touch(s);
- let qty=1,selected=variants[variants.length-1],choice='',removed=new Set();
- const item=variants[0],opts=options(item),overlay=el('div',null,'qpOrderOverlay'),panel=el('div',null,'qpOrderPanel');
+ const existing=index===null?null:s.lines[index];let qty=existing?.quantity||1,selected=variants.find(v=>v.id===existing?.id)||variants[variants.length-1],choice='',removed=new Set();
+ const item=variants[0],opts=options(item);let oldObs=[];if(existing?.notes){for(const part of existing.notes.split(' · ')){if(opts.variants.includes(part))choice=part;else if(/^SEM /i.test(part)){for(const n of opts.ingredients)if(part.slice(4).split(', ').includes(n.toUpperCase()))removed.add(n);}else oldObs.push(part);}}const overlay=el('div',null,'qpOrderOverlay'),panel=el('div',null,'qpOrderPanel');
  panel.setAttribute('role','dialog');panel.setAttribute('aria-label',item.name);overlay.append(panel);dlg.append(overlay);
- const dismiss=()=>overlay.remove(), head=el('div',null,'qpOrderQuantity');head.append(el('h2',item.name),btn('×',dismiss));panel.append(head,el('p',item.category,'qpOrderMuted'));
+ s.customOverlay=overlay;const dismiss=()=>{overlay.remove();s.customOverlay=null;}, head=el('div',null,'qpOrderQuantity');head.append(el('h2',item.name),btn('×',dismiss));panel.append(head,el('p',item.category,'qpOrderMuted'));
  const section=t=>panel.append(el('div',t,'qpOrderSection'));
  const doseButtons=[];
  if(variants.length>1){section(variants.some(v=>['1/2','1'].includes(doseLabel(v)))?'Dose':'Volume');const grid=el('div',null,'qpOrderGrid');for(const v of variants){const button=btn('',()=>{selected=v;touch(s);draw();},'qpOrderDose');button.append(el('strong',doseLabel(v)),el('span',money(v.cents)));doseButtons.push([button,v]);grid.append(button);}panel.append(grid);}
@@ -134,11 +140,11 @@ function customize(s,variants){
  const choices=[],ingredients=[];
  if(opts.variants.length){section('Escolher opção');const grid=el('div',null,'qpOrderGrid');for(const n of opts.variants){const button=btn(n,()=>{choice=n;touch(s);draw();});choices.push([button,n]);grid.append(button);}panel.append(grid);}
  if(opts.ingredients.length){section('Toque para retirar ingredientes');const grid=el('div',null,'qpOrderGrid');for(const n of opts.ingredients){const button=btn('',()=>{removed.has(n)?removed.delete(n):removed.add(n);touch(s);draw();},'qpOrderIngredient');ingredients.push([button,n]);grid.append(button);}panel.append(grid,el('p','Toque novamente para repor.','qpOrderMuted'));}
- section('Observações');const note=el('textarea');note.placeholder='Indicações para a cozinha…';note.rows=2;note.maxLength=500;note.oninput=()=>touch(s);panel.append(note);
+ section('Observações');const note=el('textarea');note.placeholder='Indicações para a cozinha…';note.rows=2;note.maxLength=500;note.value=oldObs.join(' · ');note.oninput=()=>touch(s);panel.append(note);
  const footer=el('div',null,'qpOrderCustomFooter'),preview=el('p');preview.style.textAlign='center';preview.style.fontWeight='bold';preview.style.marginBottom='12px';
- const saveButton=btn('',()=>{if(!allowed(s)||opts.variants.length&&!choice)return;const text=[choice,removed.size?'SEM '+opts.ingredients.filter(n=>removed.has(n)).join(', ').toUpperCase():'',note.value.trim()].filter(Boolean).join(' · ');if(text.length>1000)return;edit(s,()=>{for(let i=0;i<qty;i++)s.lines=core.add(s.lines,selected.id,text);});},'qpOrderPrimary');
+ const saveButton=btn('',()=>{if(!allowed(s)||opts.variants.length&&!choice)return;const text=[choice,removed.size?'SEM '+opts.ingredients.filter(n=>removed.has(n)).join(', ').toUpperCase():'',note.value.trim()].filter(Boolean).join(' · ');if(text.length>1000)return;edit(s,()=>{if(index!==null)s.lines.splice(index,1);const found=s.lines.find(x=>x.id===selected.id&&x.notes===text&&x.cents===selected.cents);if(found){const pos=s.lines.indexOf(found);s.lines[pos]={...found,quantity:found.quantity+qty};}else s.lines.push({...selected,notes:text,quantity:qty});});},'qpOrderPrimary');
  footer.append(preview,saveButton);panel.append(footer);
- function draw(){number.textContent=String(qty);minus.disabled=qty<=1;plus.disabled=qty>=999;for(const [button,v] of doseButtons)button.setAttribute('aria-pressed',String(selected===v));for(const [button,n] of choices)button.setAttribute('aria-pressed',String(choice===n));for(const [button,n] of ingredients){button.classList.toggle('off',removed.has(n));button.textContent=(removed.has(n)?'− SEM ':'✓ ')+n;}preview.textContent=qty+' x '+label(selected);saveButton.textContent='Adicionar ao pedido ('+qty+')';saveButton.disabled=opts.variants.length>0&&!choice;}
+ function draw(){number.textContent=String(qty);minus.disabled=qty<=1;plus.disabled=qty>=999;for(const [button,v] of doseButtons)button.setAttribute('aria-pressed',String(selected===v));for(const [button,n] of choices)button.setAttribute('aria-pressed',String(choice===n));for(const [button,n] of ingredients){button.classList.toggle('off',removed.has(n));button.textContent=(removed.has(n)?'− SEM ':'✓ ')+n;}preview.textContent=qty+' x '+label(selected);saveButton.textContent=index===null?'Adicionar ao pedido ('+qty+')':'Guardar alterações';saveButton.disabled=opts.variants.length>0&&!choice;}
  draw();
 }
 async function submit(s){
@@ -155,7 +161,7 @@ async function submit(s){
 }
 window.qpOrderOpen=async function(group,number,refresh){
  if(!group||!owner()||qpReadOnly()||!navigator.onLine||session)return;
- const s={group,number,owner:owner(),device:device.id,refresh,category:core.catalog[0].category,cart:false,busy:true,ready:false,token:uuid(),leaseUntil:0,lastRenew:0,revision:0,lines:[],confirmed:[],notes:'',confirmedNotes:'',pending:null,message:'A consultar pedido…'};
+ const s={group,number,owner:owner(),device:device.id,refresh,category:'QFrancesinhas',search:'',cart:false,busy:true,ready:false,token:uuid(),leaseUntil:0,lastRenew:0,revision:0,lines:[],confirmed:[],notes:'',confirmedNotes:'',pending:null,message:'A consultar pedido…'};
  session=s;dlg.showModal();render(s);
  try{if(!await lease(s)){status(s,'Outro funcionário está a editar este pedido.');return;}const r=await db.from('qp_orders').select('id,revision,lines,notes').eq('group_id',group).eq('state','active').maybeSingle();if(r.error)throw r.error;if(session!==s||s.owner!==owner())return;
  const v=r.data;if(v){s.revision=Number(v.revision);s.lines=copy(v.lines);s.confirmed=copy(v.lines);s.notes=s.confirmedNotes=v.notes||'';}
@@ -169,5 +175,5 @@ window.qpOrderClose=async function(c,base,occ){if(!owner()||qpReadOnly())throw n
 let badgeOwner='',badgeTime=0,badgeBusy=false,activeGroups=new Set();
 window.qpOrderActive=group=>badgeOwner===user?.id&&activeGroups.has(group);
 window.qpOrderRefreshBadges=async function(force=false){const who=user?.id;if(who!==badgeOwner){activeGroups=new Set();badgeOwner=who;badgeTime=0;}if(!who||!navigator.onLine||badgeBusy||(!force&&Date.now()-badgeTime<10000))return;badgeBusy=true;try{const r=await db.from('qp_orders').select('group_id').eq('state','active');if(r.error||who!==user?.id)return;badgeTime=Date.now();const next=new Set(r.data.map(x=>x.group_id));const changed=next.size!==activeGroups.size||[...next].some(x=>!activeGroups.has(x));activeGroups=next;if(changed)window.qpTablesRefresh?.();}finally{badgeBusy=false;}};
-const previousBack=window.qpBack;window.qpBack=()=>{if(dlg.open){close();return true;}return previousBack?.();};
+const previousBack=window.qpBack;window.qpBack=()=>{if(dlg.open){if(session?.customOverlay?.isConnected){session.customOverlay.remove();session.customOverlay=null;}else close();return true;}return previousBack?.();};
 })();
