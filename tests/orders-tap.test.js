@@ -27,3 +27,10 @@ for(const path of ['core/orders-core.js','core/orders-ui.js']){
  assert.ok(fs.existsSync(path));
 }
 console.log('PASS: Android WebView bundled order module whitelist');
+
+// Android TEST navigation swap; Web and Stable keep original navigation.
+const navSource=src.slice(src.indexOf('function qpSwapAndroidNavigation('),src.indexOf('(function(){const host=document.getElementById(\'tablesHost\')',src.indexOf('function qpSwapAndroidNavigation(')));
+const swap=new Function(navSource+';return qpSwapAndroidNavigation;')();
+function fixture(){const slot={dataset:{tab:'events'},innerHTML:'Eventos'},more={innerHTML:'Mesas'},opened=[];return {slot,more,opened,nav:{querySelector:()=>slot},go:t=>opened.push(t)};}
+for(const [native,beta,expected] of [[{},true,true],[null,true,false],[{},false,false]]){const f=fixture();assert.equal(swap(native,beta,f.nav,f.more,n=>'<svg>'+n+'</svg>',f.go),expected);assert.equal(f.slot.dataset.tab,expected?'tables':'events');if(expected){assert.ok(f.slot.innerHTML.includes('Mesas'));assert.ok(f.more.innerHTML.includes('Eventos'));f.more.onclick();assert.deepEqual(f.opened,['events']);}else assert.equal(f.more.innerHTML,'Mesas');}
+console.log('PASS: Android TEST main navigation and Events relocation; Web and Stable unchanged');
