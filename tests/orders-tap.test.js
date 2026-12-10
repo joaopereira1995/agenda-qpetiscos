@@ -17,3 +17,13 @@ t=setup();t.listeners.pointerdown(t.event(true));t.listeners.pointercancel(t.eve
 t=setup();t.listeners.pointerdown(t.event(true));t.changeGroup();t.listeners.pointerup(t.event(false));assert.deepEqual(t.opened,[]);
 t=setup();t.listeners.pointerdown(t.event(true));t.listeners.pointerup(t.event(false,10,10,2));assert.deepEqual(t.opened,[]);t.listeners.pointerup(t.event(false));assert.deepEqual(t.opened,[3]);
 console.log('PASS: pointer capture, redraw, scroll, cancellation, changed group and pointer identity');
+
+// Native TEST WebView must intercept bundled order scripts, not request absent Stable files.
+const index=fs.readFileSync('index.html','utf8');
+const activity=fs.readFileSync('android-app/app/src/main/java/pt/qpetiscos/agenda/MainActivity.java','utf8');
+for(const path of ['core/orders-core.js','core/orders-ui.js']){
+ assert.ok(index.includes('src="'+path+'"'));
+ assert.ok(activity.includes('!local.equals("'+path+'")'));
+ assert.ok(fs.existsSync(path));
+}
+console.log('PASS: Android WebView bundled order module whitelist');
