@@ -1,7 +1,7 @@
 name: QA visual pedidos (isolado)
 on:
   push:
-    branches: ['fix/orders-965']
+    branches: ['fix/orders-965', 'fix/orders-close-966']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: qa-orders-965
+          name: qa-orders-966
           path: qa-orders
           if-no-files-found: warn
