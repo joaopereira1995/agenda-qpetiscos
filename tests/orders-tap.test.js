@@ -3,10 +3,10 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('core/tables.js','utf8');
 const handlers=src.slice(src.indexOf('let orderTap=null;'),src.indexOf("svg.addEventListener('keydown'",src.indexOf('let orderTap=null;')));
 assert.ok(handlers.includes("pointerdown"));
-function setup(){
+function setup(occupied=false){
 const listeners={},opened=[],svg={addEventListener:(k,v)=>listeners[k]=v,setPointerCapture:()=>{}};
 let editing=false,drag=null,selection=null,splitting=false,owner='owner',context='today',group='group-3';
-const qpBeta=true,window={qpOrderOpen:()=>{}},canEdit=()=>true,locked=()=>false,say=()=>{},renderTables=()=>{},select=n=>selection=n,sessionOwner=()=>owner,key=()=>context,groupRow=()=>({id:group}),openOrderFor=n=>opened.push(n);
+const qpBeta=true,window={qpOrderOpen:()=>{}},canEdit=()=>true,locked=()=>false,say=()=>{},renderTables=()=>{},select=n=>selection=n,sessionOwner=()=>owner,key=()=>context,groupRow=()=>({id:group}),openOrderFor=n=>opened.push(n),currentOccupant=()=>occupied?{id:'occupied'}:null;
 eval(handlers);
 const event=(target,x=10,y=10,id=1)=>({button:0,target:{closest:()=>target?{dataset:{table:3}}:null},pointerId:id,clientX:x,clientY:y});
 return {listeners,opened,event,changeGroup:()=>group='other'};
@@ -16,6 +16,8 @@ t=setup();t.listeners.pointerdown(t.event(true));t.listeners.pointermove(t.event
 t=setup();t.listeners.pointerdown(t.event(true));t.listeners.pointercancel(t.event(false));t.listeners.pointerup(t.event(false));assert.deepEqual(t.opened,[]);
 t=setup();t.listeners.pointerdown(t.event(true));t.changeGroup();t.listeners.pointerup(t.event(false));assert.deepEqual(t.opened,[]);
 t=setup();t.listeners.pointerdown(t.event(true));t.listeners.pointerup(t.event(false,10,10,2));assert.deepEqual(t.opened,[]);t.listeners.pointerup(t.event(false));assert.deepEqual(t.opened,[3]);
+t=setup(true);t.listeners.pointerdown(t.event(true));t.listeners.pointerup(t.event(false));assert.deepEqual(t.opened,[]);
+console.log('PASS: occupied table tap selects without opening order');
 console.log('PASS: pointer capture, redraw, scroll, cancellation, changed group and pointer identity');
 
 // Native TEST WebView must intercept bundled order scripts, not request absent Stable files.
