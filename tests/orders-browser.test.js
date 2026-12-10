@@ -49,12 +49,12 @@ for(const [width,height] of [[1366,768],[390,844]]){
  assert.match(await page.locator('.qpOrderLines').textContent(),/SEM OVO/);assert.match(await page.locator('.qpOrderLines').textContent(),/1\/2/);
  await page.locator('.qpOrderSend').click();await page.waitForFunction(()=>!!request);const submitted=await page.evaluate(()=>request);
  assert.equal(submitted.p_lines[0].quantity,2);assert.equal(submitted.p_lines[0].id,'2-1-1');assert.equal(submitted.p_lines[0].notes,'SEM OVO · Bem passado');
- await page.locator('#qpOrderEditor').getByRole('button',{name:'Fechar',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('.qpOrderStatus')?.textContent==='Pedido enviado.');await page.locator('#qpOrderEditor').getByRole('button',{name:'Fechar',exact:true}).click();
  await page.evaluate(()=>{window.closeResult=qpOrderClose({date:'2026-12-10',service:'dinner'},{revision:1},{id:'occ',group_id:'qa-group'});});
  const confirm=page.locator('#qpOrderConfirm');await confirm.waitFor();
  await confirm.getByRole('button',{name:'Cancelar'}).click();assert.equal(await page.evaluate(()=>window.closeResult),null);assert.equal(await page.evaluate(()=>closed),0);
  await page.evaluate(()=>{window.closeResult=qpOrderClose({date:'2026-12-10',service:'dinner'},{revision:1},{id:'occ',group_id:'qa-group'});});
- await confirm.waitFor();assert.match(await confirm.textContent(),/Total:/);
+ await confirm.waitFor();assert.match(await confirm.textContent(),/Total:/);await page.screenshot({path:'qa-orders/close-'+width+'-'+theme+'.png'});
  await confirm.getByRole('button',{name:'Libertar mesa'}).click();assert.equal(await page.evaluate(()=>window.closeResult),true);assert.equal(await page.evaluate(()=>closed),1);
  assert.deepEqual(errors,[]);
  console.log('PASS '+width+' '+theme+' geometry, default dose, ingredients, quantity, sticky action and submit');
