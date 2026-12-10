@@ -23,6 +23,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validar módulo de pedidos
+        if: github.ref_name == 'develop'
+        shell: bash
+        run: |
+          node --check core/orders-core.js
+          node --check core/orders-ui.js
+          node --check core/tables.js
+          node tests/orders-core.test.js
+
       - name: Importar icones Lucide locais
         working-directory: .
         shell: bash

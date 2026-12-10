@@ -30,6 +30,15 @@ jobs:
           ref: develop
           path: development
           persist-credentials: false
+      - name: Validar módulo de pedidos DEV
+        working-directory: development
+        shell: bash
+        run: |
+          node --check core/orders-core.js
+          node --check core/orders-ui.js
+          node --check core/tables.js
+          node tests/orders-core.test.js
+
       - name: Importar icones Lucide locais
         working-directory: development
         shell: bash
