@@ -1,0 +1,24 @@
+name: QA visual pedidos (isolado)
+on:
+  push:
+    branches: ['fix/orders-965']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/orders-core.test.js && node tests/orders-tap.test.js && node tests/orders-browser.test.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-orders-965
+          path: qa-orders
+          if-no-files-found: warn

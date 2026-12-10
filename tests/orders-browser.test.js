@@ -1,0 +1,45 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const read=p=>fs.readFileSync(p,'utf8');
+(async()=>{
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+fs.mkdirSync('qa-orders',{recursive:true});
+try {
+for(const [width,height] of [[1366,768],[390,844]]){
+ for(const theme of ['white','night','lightbrown','brown']){
+ const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,isMobile:width<500});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><html data-theme="'+theme+'"><body></body></html>');
+ await page.addStyleTag({content:read('shared/themes.css')+'\n'+read('shared/base.css')});
+ await page.addScriptTag({content:`
+ const qpBeta=true,user={id:'qa'},device={id:'qa-device'},qpReadOnly=()=>false;
+ const store=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}});
+ let request=null,revision=0,confirmed=null;
+ const db={rpc:async(name,args)=>{if(name==='qp_order_edit_lock')return {data:true};if(name==='qp_order_submit'){request=args;revision++;confirmed={revision,notes:args.p_notes,lines:args.p_lines.map(l=>({...QPOrderCore.catalog.find(v=>v.id===l.id),quantity:l.quantity,notes:l.notes}))};return {data:confirmed};}throw Error(name);},from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:confirmed}),then:(resolve)=>resolve({data:confirmed?[{group_id:'qa-group'}]:[]})};return q;}};
+ `});
+ await page.addScriptTag({content:read('core/orders-core.js')});await page.addScriptTag({content:read('core/orders-ui.js')});
+ await page.evaluate(()=>qpOrderOpen('qa-group',3,()=>{}));
+ const card=page.locator('.qpOrderProduct').filter({hasText:'“A Madeirense”'}).first();await card.click();
+ const panel=page.locator('.qpOrderPanel');await panel.waitFor();
+ const rect=await panel.boundingBox();assert.ok(rect.width<=480.1);assert.ok(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=width+.1&&rect.y+rect.height<=height+.1);
+ if(width>500){assert.ok(Math.abs(rect.x+rect.width/2-width/2)<2);assert.ok(Math.abs(rect.y+rect.height/2-height/2)<2);}
+ else assert.ok(Math.abs(rect.y+rect.height-height)<2);
+ assert.equal(await panel.locator('.qpOrderDose').count(),2);assert.equal(await panel.locator('.qpOrderDose[aria-pressed=true] strong').textContent(),'1');
+ assert.equal(await panel.locator('.qpOrderIngredient').count(),8);const egg=panel.locator('.qpOrderIngredient').filter({hasText:'ovo'});await egg.click();assert.match(await egg.textContent(),/SEM ovo/);
+ const eggs=await egg.evaluate(x=>({fg:getComputedStyle(x).color,bg:getComputedStyle(x).backgroundColor}));assert.equal(eggs.fg,'rgb(255, 255, 255)');assert.equal(eggs.bg,'rgb(152, 47, 53)');
+ await panel.locator('.qpOrderDose').first().click();await panel.locator('.qpOrderQuantity button').last().click();
+ await panel.locator('textarea').fill('Bem passado');
+ await page.screenshot({path:'qa-orders/'+width+'-'+theme+'.png'});
+ const save=panel.getByRole('button',{name:'Adicionar ao pedido (2)'});const saveRect=await save.boundingBox();assert.ok(saveRect&&saveRect.y>=0&&saveRect.y+saveRect.height<=height+.1,'Save button outside viewport');
+ await save.click();assert.equal(await page.locator('.qpOrderCount').textContent(),'2');
+ if(width<500){await page.locator('.qpOrderCartButton').click();}
+ assert.match(await page.locator('.qpOrderLines').textContent(),/SEM OVO/);assert.match(await page.locator('.qpOrderLines').textContent(),/1\/2/);
+ await page.locator('.qpOrderSend').click();await page.waitForFunction(()=>!!request);const submitted=await page.evaluate(()=>request);
+ assert.equal(submitted.p_lines[0].quantity,2);assert.equal(submitted.p_lines[0].id,'2-1-1');assert.equal(submitted.p_lines[0].notes,'SEM OVO · Bem passado');
+ assert.deepEqual(errors,[]);
+ console.log('PASS '+width+' '+theme+' geometry, default dose, ingredients, quantity, sticky action and submit');
+ await page.close();
+ }
+}
+}finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
