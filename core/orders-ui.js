@@ -31,6 +31,48 @@ const css=el('style');css.textContent=`
 #qpOrderEditor .qpOrderStatus{margin:0;padding:4px 12px;min-height:1.5em}
 #qpOrderEditor .qpOrderPanel{padding:12px;overflow:auto}
 @media(max-width:767px){#qpOrderEditor .qpOrderBody{display:block}#qpOrderEditor .qpOrderProducts,#qpOrderEditor .qpOrderLines{height:100%;box-sizing:border-box}#qpOrderEditor .qpOrderLines{display:none;border:0}#qpOrderEditor.qpOrderCart .qpOrderProducts{display:none}#qpOrderEditor.qpOrderCart .qpOrderLines{display:block}}
+ 
+/* PROT-12 Rev.0.5 / PROT-14 Rev.0.4: approved modal geometry, grids and semantic palette. */
+#qpOrderEditor{font:14px system-ui,sans-serif;--qpPrice:#80502e;--qpDanger:#982f35;--qpMuted:#66554a;--qpBorder:#a18c7b;--qpDisabled:#e2d9cf;--qpDisabledText:#66554a}
+:root[data-theme=night] #qpOrderEditor{--qpPrice:#c49a73;--qpDanger:#ffb5b5;--qpMuted:#c9c9c9;--qpBorder:#8c8c8c;--qpDisabled:#333;--qpDisabledText:#dadada}
+:root[data-theme=lightbrown] #qpOrderEditor{--qpPrice:#f5d5a9;--qpDanger:#ffe0e0;--qpMuted:#fff;--qpBorder:#e5c5a3;--qpDisabled:#63442f;--qpDisabledText:#fff}
+:root[data-theme=brown] #qpOrderEditor{--qpPrice:#e5a363;--qpDanger:#ffb5b5;--qpMuted:#e8d9ca;--qpBorder:#b99a80;--qpDisabled:#705744;--qpDisabledText:#fff}
+#qpOrderEditor *{box-sizing:border-box}
+#qpOrderEditor button{font-weight:600;background:var(--panel);border:1px solid var(--qpBorder);border-radius:8px;padding:9px}
+#qpOrderEditor button:disabled{opacity:1;background:var(--qpDisabled);color:var(--qpDisabledText);border-color:var(--qpBorder)}
+#qpOrderEditor button[aria-pressed=true]:not(:disabled),#qpOrderEditor .qpOrderPrimary:not(:disabled){background:var(--accent);color:var(--accenttext);border-color:var(--accent)}
+#qpOrderEditor .qpOrderBody{grid-template-columns:minmax(0,75fr) minmax(245px,25fr)}
+#qpOrderEditor .qpOrderProducts{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:7px;padding:8px}
+#qpOrderEditor .qpOrderProduct{font-size:12px;min-height:60px;justify-content:space-between;position:relative;overflow-wrap:anywhere}
+#qpOrderEditor .qpOrderProduct.hasCount strong{padding-right:22px}
+#qpOrderEditor .qpOrderPrices{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:10px;font-weight:650;color:var(--qpPrice);width:100%}
+#qpOrderEditor .qpOrderCount{position:absolute;right:5px;top:5px;background:var(--accent);color:var(--accenttext);border-radius:12px;padding:2px 6px}
+#qpOrderEditor .qpOrderCatBar{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--qpBorder)}
+#qpOrderEditor .qpOrderCats{flex:1;min-width:0;padding:0;scrollbar-width:none;touch-action:pan-x}
+#qpOrderEditor .qpOrderCats::-webkit-scrollbar{display:none}
+#qpOrderEditor .qpOrderCats button{flex:0 0 auto;min-height:34px;padding:7px 12px}
+#qpOrderEditor .qpOrderLine{background:var(--panel);padding:9px;border-radius:8px;margin-bottom:7px}
+#qpOrderEditor .qpOrderQty{flex-wrap:wrap;justify-content:flex-start}
+#qpOrderEditor .qpOrderQty button{min-height:34px;padding:5px 8px}
+#qpOrderEditor .qpOrderOverlay{position:absolute;inset:0;background:#0009;display:flex;justify-content:center;align-items:center;padding:12px;z-index:10}
+#qpOrderEditor .qpOrderPanel{width:480px;max-width:100%;max-height:calc(100dvh - 24px);overflow:auto;background:var(--bg);color:var(--fg);border:1px solid var(--qpBorder);border-radius:12px;padding:15px;box-shadow:0 8px 30px #0005}
+#qpOrderEditor .qpOrderPanel h2{font-size:17px;margin:0;flex:1;min-width:0}
+#qpOrderEditor .qpOrderPanel p{margin:0}
+#qpOrderEditor .qpOrderSection{font-weight:bold;margin:12px 0 7px}
+#qpOrderEditor .qpOrderGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#qpOrderEditor .qpOrderDose{min-height:65px}
+#qpOrderEditor .qpOrderDose strong{font-size:24px;display:block;color:inherit}
+#qpOrderEditor .qpOrderQuantity{display:flex;align-items:center;justify-content:space-between;background:var(--panel);padding:4px;border-radius:8px}
+#qpOrderEditor .qpOrderQuantity strong{font-size:24px;color:var(--fg)}
+#qpOrderEditor .qpOrderQuantity button{min-width:54px;font-size:22px}
+#qpOrderEditor .qpOrderIngredient{text-align:left;min-height:52px;overflow-wrap:anywhere}
+#qpOrderEditor .qpOrderIngredient.off:not(:disabled){background:#982f35;color:#fff;border-color:#982f35}
+#qpOrderEditor .qpOrderRemoved{color:var(--qpDanger);font-size:12px;font-weight:750}
+#qpOrderEditor .qpOrderMuted{color:var(--qpMuted);font-size:12px}
+#qpOrderEditor .qpOrderCustomFooter{position:sticky;bottom:-15px;background:var(--bg);padding:8px 0 4px}
+#qpOrderEditor .qpOrderCustomFooter button{width:100%}
+@media(min-width:768px) and (max-width:900px){#qpOrderEditor .qpOrderBody{grid-template-columns:minmax(0,55fr) minmax(205px,45fr)}}
+@media(max-width:767px){#qpOrderEditor .qpOrderProducts{grid-template-columns:repeat(2,minmax(0,1fr))}#qpOrderEditor .qpOrderProduct{min-height:70px}#qpOrderEditor .qpOrderOverlay{align-items:flex-end;padding:0}#qpOrderEditor .qpOrderPanel{width:100%;max-height:94dvh;border-radius:12px 12px 0 0}}
 `;document.head.append(css);
 let session=null;
 const dlg=el('dialog');dlg.id='qpOrderEditor';dlg.setAttribute('aria-label','Pedido de mesa');document.body.append(dlg);
@@ -50,7 +92,9 @@ function close(){if(session?.busy)return;const s=session;session=null;if(s&&s.ow
 dlg.addEventListener('cancel',e=>{e.preventDefault();close();});
 dlg.addEventListener('close',()=>{if(!dlg.open&&session){const s=session;session=null;if(s.owner===owner())void lease(s,true).catch(()=>{});}});
 setInterval(()=>{const s=session;if(!s)return;if(s.owner!==owner()||qpReadOnly()){if(!s.busy)close();return;}if(s.ready&&s.leaseUntil<=Date.now()){s.ready=false;status(s,'Bloqueio expirado. Fecha e volta a abrir.');render(s);}},5000);
-function label(item){return item.name+(item.variant?' · '+item.variant:'');}
+function doseLabel(v){return v.variant==='Meia dose'?'1/2':v.variant==='Inteira'||v.variant==='1 dose'?'1':v.variant;}
+function label(item){return (doseLabel(item)==='1/2'?'1/2 ':'')+item.name+(!['','1','1/2'].includes(doseLabel(item))?' · '+item.variant:'');}
+function options(item){let ingredients=['QPetiscos','QFrancesinhas','QHambúrguer','QPratos','QCachorro','Prego Madeirense','QPequeninos','QAcompanhamentos'].includes(item.category)?item.description.split(/,\s*|\s+e\s+/).filter(Boolean):[],variants=['QSobremesas','QSangrias','QBebidas'].includes(item.category)&&item.description?item.description.split(/\s+ou\s+|,\s*/).filter(Boolean):[];if(item.name==='QBelo Prego em Prato'){variants=['Bife de vaca','Frango'];ingredients=ingredients.filter(n=>n!=='Bife de vaca ou frango')}if(item.name==='Tábua de Presunto ou Chouriço')variants=['Presunto','Chouriço'];if(item.name==='Cerveja Super Bock, Sagres (0,33 L)')variants=['Super Bock','Sagres'];return {ingredients,variants};}
 function render(s){
  if(session!==s)return;
  dlg.replaceChildren();dlg.classList.toggle('qpOrderCart',s.cart);
@@ -59,30 +103,43 @@ function render(s){
  const disabled=s.busy||!!s.pending||!allowed(s);
  const cats=el('div',null,'qpOrderCats');
  for(const cat of [...new Set(core.catalog.map(x=>x.category))]){const b=btn(cat,()=>{s.category=cat;s.cart=false;render(s);});b.setAttribute('aria-pressed',String(cat===s.category));cats.append(b);}
- dlg.append(cats);
+ const catBar=el('div',null,'qpOrderCatBar');catBar.append(btn('‹',()=>cats.scrollBy({left:-Math.max(100,cats.clientWidth*.7),behavior:'smooth'})),cats,btn('›',()=>cats.scrollBy({left:Math.max(100,cats.clientWidth*.7),behavior:'smooth'})));dlg.append(catBar);
  const body=el('div',null,'qpOrderBody'), products=el('div',null,'qpOrderProducts'), lines=el('aside',null,'qpOrderLines');
  const items=core.catalog.filter(x=>x.category===s.category);
  const groups=new Map();for(const item of items){const k=item.id.split('-').slice(0,2).join('-');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(item);}
  for(const variants of groups.values()){
   const item=variants[variants.length-1], count=s.lines.filter(x=>variants.some(v=>v.id===x.id)).reduce((n,x)=>n+x.quantity,0);
-  const b=btn('',()=>{if(disabled)return;if(variants.length===1&&!item.description){edit(s,()=>{s.lines=core.add(s.lines,item.id);});}else customize(s,variants);},'qpOrderProduct');
-  b.disabled=disabled;b.append(el('strong',item.name),el('small',variants.map(v=>money(v.cents)).join(' / ')+(count?' · '+count:'') ));products.append(b);
+  const b=btn('',()=>{if(disabled)return;if(variants.length===1&&!options(item).ingredients.length&&!options(item).variants.length){edit(s,()=>{s.lines=core.add(s.lines,item.id);});}else customize(s,variants);},'qpOrderProduct');
+  b.disabled=disabled;b.append(el('strong',item.name));const prices=el('span',null,'qpOrderPrices');for(const v of variants)prices.append(el('span',(v.variant?doseLabel(v)+': ':'')+money(v.cents)));b.append(prices);if(count){b.classList.add('hasCount');b.append(el('span',String(count),'qpOrderCount'));}products.append(b);
  }
  lines.append(el('h3','Pedido'));
  if(!s.lines.length)lines.append(el('p','Sem artigos.'));
  if(s.staleDraft)lines.append(btn('Descartar rascunho antigo',()=>{if(!window.confirm('Eliminar o rascunho local antigo?'))return;clear(s);s.staleDraft=false;s.ready=true;status(s,'Rascunho descartado.');render(s);}));
- s.lines.forEach((item,i)=>{const row=el('div',null,'qpOrderLine');row.append(el('strong',label(item)),el('small',money(item.cents*item.quantity)));if(item.notes)row.append(el('small',item.notes));const actions=el('div',null,'qpOrderQty');const minus=btn('−',()=>edit(s,()=>{if(item.quantity===1)s.lines.splice(i,1);else s.lines[i]={...item,quantity:item.quantity-1};}));const plus=btn('+',()=>edit(s,()=>{if(item.quantity<999)s.lines[i]={...item,quantity:item.quantity+1};}));minus.disabled=plus.disabled=disabled;actions.append(minus,el('span',String(item.quantity)),plus);row.append(actions);lines.append(row);});
+ s.lines.forEach((item,i)=>{const row=el('div',null,'qpOrderLine');row.append(el('strong',label(item)),el('small',money(item.cents*item.quantity)));if(item.notes)for(const part of item.notes.split(' · '))row.append(el('small',part,/^SEM /i.test(part)?'qpOrderRemoved':'qpOrderMuted'));const actions=el('div',null,'qpOrderQty');const minus=btn('−',()=>edit(s,()=>{if(item.quantity===1)s.lines.splice(i,1);else s.lines[i]={...item,quantity:item.quantity-1};}));const plus=btn('+',()=>edit(s,()=>{if(item.quantity<999)s.lines[i]={...item,quantity:item.quantity+1};}));minus.disabled=plus.disabled=disabled;actions.append(minus,el('span',String(item.quantity)),plus);row.append(actions);lines.append(row);});
  const notes=el('textarea');notes.placeholder='Observações gerais';notes.maxLength=2000;notes.value=s.notes;notes.disabled=disabled;notes.oninput=()=>{if(!allowed(s))return;touch(s);s.notes=notes.value;if(changed(s))save(s);else clear(s);};lines.append(notes);body.append(products,lines);dlg.append(body);
  const foot=el('div',null,'qpOrderFoot'), count=s.lines.reduce((a,x)=>a+x.quantity,0);
  const cart=btn(s.cart?'Ementa':'Pedido · '+count,()=>{s.cart=!s.cart;render(s);});foot.append(cart,el('strong',money(core.total(s.lines))));
  const send=btn(s.pending?'Repetir envio':'Enviar',()=>void submit(s),'qpOrderPrimary');send.disabled=s.busy||!allowed(s)||!s.lines.length;foot.append(send);dlg.append(foot);
 }
 function customize(s,variants){
- const panel=el('div',null,'qpOrderPanel');panel.append(el('h3',variants[0].name));
- const variant=el('select');for(const v of variants){const option=el('option',(v.variant||'Unidade')+' · '+money(v.cents));option.value=v.id;variant.append(option);}variant.value=variants[variants.length-1].id;panel.append(variant);
- const item=variants[0], ingredients=item.description?item.description.split(',').map(x=>x.trim()).filter(Boolean):[], checks=[];
- if(ingredients.length){panel.append(el('p','Retirar ingredientes (opcional)'));for(const ingredient of ingredients){const lab=el('label');lab.style.display='flex';lab.style.alignItems='center';lab.style.gap='8px';const check=el('input');check.type='checkbox';check.style.width='auto';lab.append(check,el('span',ingredient));panel.append(lab);checks.push([check,ingredient]);}}
- const note=el('textarea');note.placeholder='Observações adicionais';note.maxLength=700;panel.append(note,btn('Cancelar',()=>render(s)),btn('Adicionar',()=>edit(s,()=>{const removed=checks.filter(x=>x[0].checked).map(x=>x[1]);const text=[removed.length?'Sem '+removed.join(', '):'',note.value.trim()].filter(Boolean).join(' · ');s.lines=core.add(s.lines,variant.value,text);}), 'qpOrderPrimary'));dlg.replaceChildren(panel);
+ if(!allowed(s))return;touch(s);
+ let qty=1,selected=variants[variants.length-1],choice='',removed=new Set();
+ const item=variants[0],opts=options(item),overlay=el('div',null,'qpOrderOverlay'),panel=el('div',null,'qpOrderPanel');
+ panel.setAttribute('role','dialog');panel.setAttribute('aria-label',item.name);overlay.append(panel);dlg.append(overlay);
+ const dismiss=()=>overlay.remove(), head=el('div',null,'qpOrderQuantity');head.append(el('h2',item.name),btn('×',dismiss));panel.append(head,el('p',item.category,'qpOrderMuted'));
+ const section=t=>panel.append(el('div',t,'qpOrderSection'));
+ const doseButtons=[];
+ if(variants.length>1){section(variants.some(v=>['1/2','1'].includes(doseLabel(v)))?'Dose':'Volume');const grid=el('div',null,'qpOrderGrid');for(const v of variants){const button=btn('',()=>{selected=v;touch(s);draw();},'qpOrderDose');button.append(el('strong',doseLabel(v)),el('span',money(v.cents)));doseButtons.push([button,v]);grid.append(button);}panel.append(grid);}
+ section('Quantidade');const quantity=el('div',null,'qpOrderQuantity'),minus=btn('−',()=>{qty=Math.max(1,qty-1);touch(s);draw();}),plus=btn('+',()=>{qty=Math.min(999,qty+1);touch(s);draw();}),number=el('strong','1');quantity.append(minus,number,plus);panel.append(quantity);
+ const choices=[],ingredients=[];
+ if(opts.variants.length){section('Escolher opção');const grid=el('div',null,'qpOrderGrid');for(const n of opts.variants){const button=btn(n,()=>{choice=n;touch(s);draw();});choices.push([button,n]);grid.append(button);}panel.append(grid);}
+ if(opts.ingredients.length){section('Toque para retirar ingredientes');const grid=el('div',null,'qpOrderGrid');for(const n of opts.ingredients){const button=btn('',()=>{removed.has(n)?removed.delete(n):removed.add(n);touch(s);draw();},'qpOrderIngredient');ingredients.push([button,n]);grid.append(button);}panel.append(grid,el('p','Toque novamente para repor.','qpOrderMuted'));}
+ section('Observações');const note=el('textarea');note.placeholder='Indicações para a cozinha…';note.rows=2;note.maxLength=500;note.oninput=()=>touch(s);panel.append(note);
+ const footer=el('div',null,'qpOrderCustomFooter'),preview=el('p');preview.style.textAlign='center';preview.style.fontWeight='bold';preview.style.marginBottom='12px';
+ const saveButton=btn('',()=>{if(!allowed(s)||opts.variants.length&&!choice)return;const text=[choice,removed.size?'SEM '+opts.ingredients.filter(n=>removed.has(n)).join(', ').toUpperCase():'',note.value.trim()].filter(Boolean).join(' · ');if(text.length>1000)return;edit(s,()=>{for(let i=0;i<qty;i++)s.lines=core.add(s.lines,selected.id,text);});},'qpOrderPrimary');
+ footer.append(preview,saveButton);panel.append(footer);
+ function draw(){number.textContent=String(qty);minus.disabled=qty<=1;plus.disabled=qty>=999;for(const [button,v] of doseButtons)button.setAttribute('aria-pressed',String(selected===v));for(const [button,n] of choices)button.setAttribute('aria-pressed',String(choice===n));for(const [button,n] of ingredients){button.classList.toggle('off',removed.has(n));button.textContent=(removed.has(n)?'− SEM ':'✓ ')+n;}preview.textContent=qty+' x '+label(selected);saveButton.textContent='Adicionar ao pedido ('+qty+')';saveButton.disabled=opts.variants.length>0&&!choice;}
+ draw();
 }
 async function submit(s){
  if(session!==s||s.busy||!allowed(s))return;
