@@ -5,6 +5,19 @@ const read=p=>fs.readFileSync(p,'utf8');
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 fs.mkdirSync('qa-orders',{recursive:true});
 try {
+const tapPage=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+await tapPage.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><svg id="svg" width="300" height="300" style="touch-action:pan-y"><g data-table="3"><rect x="20" y="20" width="120" height="100" fill="red"/></g></svg>');
+const tableSource=read('core/tables.js'),handlers=tableSource.slice(tableSource.indexOf('let orderTap=null;'),tableSource.indexOf("svg.addEventListener('keydown'",tableSource.indexOf('let orderTap=null;')));
+await tapPage.evaluate(handlers=>{
+ const svg=document.querySelector('#svg'),qpBeta=true;let editing=false,drag=null,selection=null,splitting=false;
+ const canEdit=()=>true,locked=()=>false,say=()=>{},select=n=>selection=n,sessionOwner=()=> 'owner',key=()=> 'service',groupRow=()=>({id:'group'});window.opened=[];
+ window.qpOrderOpen=()=>{};const openOrderFor=n=>window.opened.push(n);
+ const renderTables=()=>{svg.innerHTML='<g data-table="3"><rect x="20" y="20" width="120" height="100" fill="red"/></g>';};
+ eval(handlers);
+},handlers);
+await tapPage.touchscreen.tap(60,60);assert.deepEqual(await tapPage.evaluate(()=>window.opened),[3]);console.log('PASS real Chromium touch on occupied red SVG table after redraw');
+await tapPage.close();
+
 for(const [width,height] of [[1366,768],[390,844]]){
  for(const theme of ['white','night','lightbrown','brown']){
  const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,isMobile:width<500});
