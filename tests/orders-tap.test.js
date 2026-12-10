@@ -43,3 +43,5 @@ assert.ok(src.includes("add('Consultar reserva'"));
 const widget=fs.readFileSync('android-app/app/src/main/java/pt/qpetiscos/agenda/TablesWidget.java','utf8');
 assert.ok(widget.includes('target+"&action=order"'));assert.ok(widget.includes('&action=release'));assert.ok(widget.includes('&occupancy='));assert.ok(index.includes('id="moreOrders"'));
 console.log('PASS: explicit occupied-only order, reserve and split actions, widget route and menu guards');
+
+const desktop=fs.readFileSync('desktop/desktop.js','utf8');assert.ok(desktop.includes("...(qpBeta?[['orders','Pedidos','list']]:[])"));assert.ok(desktop.includes("if(t==='orders')$('moreOrders').click()"));assert.ok(widget.includes('known&&selected!=null&&"occupied".equals(selected.state)'));assert.ok(widget.includes('hitIntent(c,v,j==0?orderIntent:releaseIntent'));assert.ok(widget.includes('releaseIntent!=null?releaseIntent:intent'));console.log('PASS: desktop entry and independent guarded widget intents');

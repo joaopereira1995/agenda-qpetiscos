@@ -1,1 +1,1 @@
-window.qpRelease={"version":"0.13.0","build":967,"stage":"Beta 1.3","changes":["Novo layout Mesas e resumo de pedidos.","Pedidos exclusivos de mesas ocupadas; ações explícitas."]};
+window.qpRelease={"version":"0.13.0","build":968,"stage":"Beta 1.4","changes":["Atalhos independentes de pedido e libertação no Widget Mesas.","Acesso aos pedidos ativos e histórico em Mais e no menu lateral Web."]};
