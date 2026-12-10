@@ -10,12 +10,12 @@ await tapPage.setContent('<!doctype html><meta name="viewport" content="width=de
 const tableSource=read('core/tables.js'),handlers=tableSource.slice(tableSource.indexOf('let orderTap=null;'),tableSource.indexOf("svg.addEventListener('keydown'",tableSource.indexOf('let orderTap=null;')));
 await tapPage.evaluate(handlers=>{
  const svg=document.querySelector('#svg'),qpBeta=true;let editing=false,drag=null,selection=null,splitting=false;
- const canEdit=()=>true,locked=()=>false,say=()=>{},select=n=>selection=n,sessionOwner=()=> 'owner',key=()=> 'service',groupRow=()=>({id:'group'});window.opened=[];
+ const canEdit=()=>true,locked=()=>false,say=()=>{},select=n=>selection=n,sessionOwner=()=> 'owner',key=()=> 'service',groupRow=()=>({id:'group'});window.opened=[];window.occupied=true;window.selectedTable=()=>selection;const currentOccupant=()=>window.occupied?{}:null;
  window.qpOrderOpen=()=>{};const openOrderFor=n=>window.opened.push(n);
  const renderTables=()=>{svg.innerHTML='<g data-table="3"><rect x="20" y="20" width="120" height="100" fill="red"/></g>';};
  eval(handlers);
 },handlers);
-await tapPage.touchscreen.tap(60,60);assert.deepEqual(await tapPage.evaluate(()=>window.opened),[3]);console.log('PASS real Chromium touch on occupied red SVG table after redraw');
+await tapPage.touchscreen.tap(60,60);assert.deepEqual(await tapPage.evaluate(()=>window.opened),[]);assert.equal(await tapPage.evaluate(()=>window.selectedTable()),3);await tapPage.evaluate(()=>window.occupied=false);await tapPage.touchscreen.tap(60,60);assert.deepEqual(await tapPage.evaluate(()=>window.opened),[3]);console.log('PASS Chromium occupied selection and free-table opening');
 await tapPage.close();
 
 for(const [width,height] of [[1366,768],[390,844]]){
@@ -27,8 +27,8 @@ for(const [width,height] of [[1366,768],[390,844]]){
  await page.addScriptTag({content:`
  const qpBeta=true,user={id:'qa'},device={id:'qa-device'},qpReadOnly=()=>false;
  const store=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}});
- let request=null,revision=0,confirmed=null;
- const db={rpc:async(name,args)=>{if(name==='qp_order_edit_lock')return {data:true};if(name==='qp_order_submit'){request=args;revision++;confirmed={revision,notes:args.p_notes,lines:args.p_lines.map(l=>({...QPOrderCore.catalog.find(v=>v.id===l.id),quantity:l.quantity,notes:l.notes}))};return {data:confirmed};}throw Error(name);},from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:confirmed}),then:(resolve)=>resolve({data:confirmed?[{group_id:'qa-group'}]:[]})};return q;}};
+ let request=null,revision=0,confirmed=null,closeCalls=0;
+ const db={rpc:async(name,args)=>{if(name==='qp_order_edit_lock')return {data:true};if(name==='qp_order_close'){closeCalls++;return {data:{}};}if(name==='qp_order_submit'){request=args;revision++;confirmed={revision,total_cents:args.p_lines.reduce((sum,l)=>sum+QPOrderCore.catalog.find(v=>v.id===l.id).cents*l.quantity,0),notes:args.p_notes,lines:args.p_lines.map(l=>({...QPOrderCore.catalog.find(v=>v.id===l.id),quantity:l.quantity,notes:l.notes}))};return {data:confirmed};}throw Error(name);},from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:confirmed}),then:(resolve)=>resolve({data:confirmed?[{group_id:'qa-group'}]:[]})};return q;}};
  `});
  await page.addScriptTag({content:read('core/orders-core.js')});await page.addScriptTag({content:read('core/orders-ui.js')});
  await page.evaluate(()=>qpOrderOpen('qa-group',3,()=>{}));
@@ -49,6 +49,16 @@ for(const [width,height] of [[1366,768],[390,844]]){
  assert.match(await page.locator('.qpOrderLines').textContent(),/SEM OVO/);assert.match(await page.locator('.qpOrderLines').textContent(),/1\/2/);
  await page.locator('.qpOrderSend').click();await page.waitForFunction(()=>!!request);const submitted=await page.evaluate(()=>request);
  assert.equal(submitted.p_lines[0].quantity,2);assert.equal(submitted.p_lines[0].id,'2-1-1');assert.equal(submitted.p_lines[0].notes,'SEM OVO · Bem passado');
+ await page.getByText('Pedido enviado.',{exact:true}).waitFor();
+ await page.locator('#qpOrderEditor').getByRole('button',{name:'Fechar',exact:true}).click();
+ await page.evaluate(()=>{window.confirm=()=>{throw Error('Native confirm forbidden');};window.closeResult=qpOrderClose({date:'2026-12-10',service:'dinner'},{revision:1},{id:'occ',group_id:'qa-group'});});
+ const confirmation=page.locator('#qpOrderConfirm');await confirmation.waitFor();
+ assert.match(await confirmation.textContent(),/Libertar mesa e encerrar pedido/);
+ const bounds=await confirmation.boundingBox();assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=width+1&&bounds.y+bounds.height<=height+1);
+ await page.screenshot({path:'qa-orders/close-'+width+'-'+theme+'.png'});
+ await confirmation.getByRole('button',{name:'Cancelar',exact:true}).click();assert.equal(await page.evaluate(()=>window.closeResult),null);assert.equal(await page.evaluate(()=>closeCalls),0);
+ await page.evaluate(()=>{window.closeResult=qpOrderClose({date:'2026-12-10',service:'dinner'},{revision:1},{id:'occ',group_id:'qa-group'});});
+ await confirmation.getByRole('button',{name:'Libertar mesa',exact:true}).click();assert.equal(await page.evaluate(()=>window.closeResult),true);assert.equal(await page.evaluate(()=>closeCalls),1);
  assert.deepEqual(errors,[]);
  console.log('PASS '+width+' '+theme+' geometry, default dose, ingredients, quantity, sticky action and submit');
  await page.close();

@@ -1,1 +1,1 @@
-window.qpRelease={"version":"0.13.0","changes":["Android: acesso direto a Mesas na navegação principal; Eventos disponível em Mais.","Mantidas as correções de pedidos, personalização e temas da Build 965."],"build":966,"stage":"Beta 1.2"};
+window.qpRelease={"version":"0.13.0","changes":["Android: Mesas no menu principal e Eventos em Mais.","Mesas ocupadas: seleção com atalhos independentes para abrir pedido ou libertar.","Confirmação de encerramento integrada na aplicação, nos quatro temas.","Mantidas as correções da Build 965."],"build":966,"stage":"Beta 1.2"};

@@ -1,7 +1,7 @@
 name: QA visual pedidos (isolado)
 on:
   push:
-    branches: ['fix/orders-965']
+    branches: ['fix/orders-965', 'fix/android-menu-966']
   workflow_dispatch:
 permissions:
   contents: read
