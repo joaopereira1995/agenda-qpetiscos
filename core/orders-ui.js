@@ -6,7 +6,7 @@ const core=window.QPOrderCore;
 const money=c=>new Intl.NumberFormat('pt-PT',{style:'currency',currency:'EUR'}).format(c/100);
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;};
 const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.type='button';b.onclick=fn;return b;};
-const uuid=()=>crypto.randomUUID();
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),(v,i)=>{if(i===6)v=(v&15)|64;if(i===8)v=(v&63)|128;return ([4,6,8,10].includes(i)?'-':'')+v.toString(16).padStart(2,'0');}).join('');
 const copy=x=>JSON.parse(JSON.stringify(x));
 const css=el('style');css.textContent=`
 #qpOrderEditor{box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg,#fff);color:var(--fg,inherit)}
@@ -35,17 +35,21 @@ const css=el('style');css.textContent=`
 let session=null;
 const dlg=el('dialog');dlg.id='qpOrderEditor';dlg.setAttribute('aria-label','Pedido de mesa');document.body.append(dlg);
 const owner=()=>user?.id&&device?.id?user.id+'/'+device.id:'';
-const allowed=s=>!!s&&s.owner===owner()&&!qpReadOnly()&&navigator.onLine;
+const sameSession=s=>!!s&&s.owner===owner()&&!qpReadOnly()&&navigator.onLine;
+const allowed=s=>sameSession(s)&&s.ready&&s.leaseUntil>Date.now();
+async function lease(s,release=false){if(!sameSession(s)&&!release)return false;const r=await db.rpc('qp_order_edit_lock',{p_group:s.group,p_device:s.device,p_token:s.token,p_release:release});if(r.error)throw r.error;if(!release&&r.data===true){s.lastRenew=Date.now();s.leaseUntil=Date.now()+115000;}return r.data===true;}
+function touch(s){if(Date.now()-s.lastRenew<25000||s.renewing)return;s.renewing=true;lease(s).then(ok=>{if(!ok)throw new Error('locked');}).catch(()=>{s.leaseUntil=0;status(s,'Bloqueio indisponível. Fecha e volta a abrir.');if(session===s)render(s);}).finally(()=>{s.renewing=false;});}
 function draftKey(s){return 'qp-order-draft-v1:'+s.owner+':'+s.group;}
 function save(s){try{localStorage.setItem(draftKey(s),JSON.stringify({revision:s.revision,lines:s.lines,notes:s.notes,pending:s.pending}));return true;}catch{return false;}}
 function clear(s){try{localStorage.removeItem(draftKey(s));}catch{}}
 function loadDraft(s){try{return JSON.parse(localStorage.getItem(draftKey(s))||'null');}catch{return null;}}
 function status(s,t){s.message=t;if(session===s&&s.status)s.status.textContent=t;}
 function changed(s){return JSON.stringify(s.lines)!==JSON.stringify(s.confirmed)||s.notes!==s.confirmedNotes;}
-function edit(s,fn){if(s.busy||s.pending||!allowed(s))return;fn();save(s);render(s);}
-function close(){if(session?.busy)return;session=null;if(dlg.open)dlg.close();}
+function edit(s,fn){if(s.busy||s.pending||!allowed(s))return;touch(s);fn();if(changed(s))save(s);else clear(s);render(s);}
+function close(){if(session?.busy)return;const s=session;session=null;if(s&&s.owner===owner())void lease(s,true).catch(()=>{});if(dlg.open)dlg.close();}
 dlg.addEventListener('cancel',e=>{e.preventDefault();close();});
-dlg.addEventListener('close',()=>{session=null;});
+dlg.addEventListener('close',()=>{if(!dlg.open&&session){const s=session;session=null;if(s.owner===owner())void lease(s,true).catch(()=>{});}});
+setInterval(()=>{const s=session;if(!s)return;if(s.owner!==owner()||qpReadOnly()){if(!s.busy)close();return;}if(s.ready&&s.leaseUntil<=Date.now()){s.ready=false;status(s,'Bloqueio expirado. Fecha e volta a abrir.');render(s);}},5000);
 function label(item){return item.name+(item.variant?' · '+item.variant:'');}
 function render(s){
  if(session!==s)return;
@@ -66,8 +70,9 @@ function render(s){
  }
  lines.append(el('h3','Pedido'));
  if(!s.lines.length)lines.append(el('p','Sem artigos.'));
+ if(s.staleDraft)lines.append(btn('Descartar rascunho antigo',()=>{if(!window.confirm('Eliminar o rascunho local antigo?'))return;clear(s);s.staleDraft=false;s.ready=true;status(s,'Rascunho descartado.');render(s);}));
  s.lines.forEach((item,i)=>{const row=el('div',null,'qpOrderLine');row.append(el('strong',label(item)),el('small',money(item.cents*item.quantity)));if(item.notes)row.append(el('small',item.notes));const actions=el('div',null,'qpOrderQty');const minus=btn('−',()=>edit(s,()=>{if(item.quantity===1)s.lines.splice(i,1);else s.lines[i]={...item,quantity:item.quantity-1};}));const plus=btn('+',()=>edit(s,()=>{if(item.quantity<999)s.lines[i]={...item,quantity:item.quantity+1};}));minus.disabled=plus.disabled=disabled;actions.append(minus,el('span',String(item.quantity)),plus);row.append(actions);lines.append(row);});
- const notes=el('textarea');notes.placeholder='Observações gerais';notes.maxLength=2000;notes.value=s.notes;notes.disabled=disabled;notes.oninput=()=>{s.notes=notes.value;save(s);};lines.append(notes);body.append(products,lines);dlg.append(body);
+ const notes=el('textarea');notes.placeholder='Observações gerais';notes.maxLength=2000;notes.value=s.notes;notes.disabled=disabled;notes.oninput=()=>{if(!allowed(s))return;touch(s);s.notes=notes.value;if(changed(s))save(s);else clear(s);};lines.append(notes);body.append(products,lines);dlg.append(body);
  const foot=el('div',null,'qpOrderFoot'), count=s.lines.reduce((a,x)=>a+x.quantity,0);
  const cart=btn(s.cart?'Ementa':'Pedido · '+count,()=>{s.cart=!s.cart;render(s);});foot.append(cart,el('strong',money(core.total(s.lines))));
  const send=btn(s.pending?'Repetir envio':'Enviar',()=>void submit(s),'qpOrderPrimary');send.disabled=s.busy||!allowed(s)||!s.lines.length;foot.append(send);dlg.append(foot);
@@ -87,20 +92,22 @@ async function submit(s){
  s.pending={id:uuid(),revision:s.revision,lines:copy(s.lines),notes:s.notes};
  if(!save(s)){s.pending=null;status(s,'Não foi possível guardar o rascunho. Envio interrompido.');return;}}
  s.busy=true;render(s);
- try{const p=s.pending;const result=await db.rpc('qp_order_submit',{p_group:s.group,p_device:s.device,p_expected:p.revision,p_request:p.id,p_lines:p.lines.map(x=>({id:x.id,quantity:x.quantity,notes:x.notes})),p_notes:p.notes});if(result.error)throw result.error;if(session!==s||s.owner!==owner())return;const v=result.data;if(!v||!Number.isInteger(Number(v.revision)))throw new Error('Resposta inválida');s.revision=Number(v.revision);s.confirmed=copy(v.lines);s.lines=copy(v.lines);s.notes=s.confirmedNotes=v.notes||'';s.pending=null;clear(s);status(s,'Pedido enviado.');s.refresh?.();}
- catch(e){if(session===s){status(s,e.code==='40001'?'Pedido alterado noutro dispositivo. Fecha e revê antes de repetir.':'Envio não confirmado. Rascunho preservado; podes repetir.');if(e.code==='40001'||e.code==='22023'||e.code==='23514'||e.code==='42501'){s.pending=null;save(s);}}}
+ try{if(!await lease(s))throw Object.assign(new Error('locked'),{code:'55P03'});const p=s.pending;const result=await db.rpc('qp_order_submit',{p_group:s.group,p_device:s.device,p_expected:p.revision,p_request:p.id,p_lines:p.lines.map(x=>({id:x.id,quantity:x.quantity,notes:x.notes})),p_notes:p.notes,p_token:s.token});if(result.error)throw result.error;if(session!==s||s.owner!==owner())return;const v=result.data;if(!v||!Number.isInteger(Number(v.revision)))throw new Error('Resposta inválida');s.revision=Number(v.revision);s.confirmed=copy(v.lines);s.lines=copy(v.lines);s.notes=s.confirmedNotes=v.notes||'';s.pending=null;clear(s);status(s,'Pedido enviado.');s.refresh?.();}
+ catch(e){if(session===s){status(s,e.code==='40001'?'Pedido alterado noutro dispositivo. Fecha e revê antes de repetir.':'Envio não confirmado. Rascunho preservado; podes repetir.');if(e.code==='40001'||e.code==='22023'||e.code==='23514'||e.code==='42501'){s.pending=null;save(s);if(e.code==='40001'||e.code==='42501')s.ready=false;}if(e.code==='55P03')s.ready=false;}}
  finally{s.busy=false;if(session===s)render(s);}
 }
 window.qpOrderOpen=async function(group,number,refresh){
  if(!group||!owner()||qpReadOnly()||!navigator.onLine||session)return;
- const s={group,number,owner:owner(),device:device.id,refresh,category:core.catalog[0].category,cart:false,busy:true,revision:0,lines:[],confirmed:[],notes:'',confirmedNotes:'',pending:null,message:'A consultar pedido…'};
+ const s={group,number,owner:owner(),device:device.id,refresh,category:core.catalog[0].category,cart:false,busy:true,ready:false,token:uuid(),leaseUntil:0,lastRenew:0,revision:0,lines:[],confirmed:[],notes:'',confirmedNotes:'',pending:null,message:'A consultar pedido…'};
  session=s;dlg.showModal();render(s);
- try{const r=await db.from('qp_orders').select('id,revision,lines,notes').eq('group_id',group).eq('state','active').maybeSingle();if(r.error)throw r.error;if(session!==s||s.owner!==owner())return;
+ try{if(!await lease(s)){status(s,'Outro funcionário está a editar este pedido.');return;}const r=await db.from('qp_orders').select('id,revision,lines,notes').eq('group_id',group).eq('state','active').maybeSingle();if(r.error)throw r.error;if(session!==s||s.owner!==owner())return;
  const v=r.data;if(v){s.revision=Number(v.revision);s.lines=copy(v.lines);s.confirmed=copy(v.lines);s.notes=s.confirmedNotes=v.notes||'';}
  const draft=loadDraft(s);if(draft&&(draft.revision===s.revision||draft.pending)){s.lines=draft.lines;s.notes=draft.notes;s.pending=draft.pending||null;}
- else if(draft){s.message='Existe um rascunho antigo. Não foi aplicado.';s.busy=false;render(s);return;}
- s.message='';}catch{status(s,'Não foi possível consultar o pedido. Fecha e tenta novamente.');return;}
+ else if(draft){s.message='Existe um rascunho antigo. Não foi aplicado.';s.staleDraft=true;s.cart=true;return;}
+ s.ready=true;s.message='';}catch{status(s,'Não foi possível consultar o pedido. Fecha e tenta novamente.');return;}
  finally{s.busy=false;if(session===s)render(s);}
 };
-window.qpOrderHasDraft=function(group){const who=owner();if(!who)return false;const d=loadDraft({group,owner:who});return !!d;};
+window.qpOrderHasDraft=function(group){const who=owner();if(!who)return false;return !!loadDraft({group,owner:who});};
+window.qpOrderClose=async function(c,base,occ){if(!owner()||qpReadOnly())throw new Error('Edição indisponível.');const group=occ.group_id;if(window.qpOrderHasDraft(group))throw new Error('Resolve primeiro o rascunho do pedido.');const r=await db.from('qp_orders').select('id,revision,total_cents,lines').eq('group_id',group).eq('state','active').maybeSingle();if(r.error)throw r.error;if(!r.data)return false;const o=r.data;const summary=o.lines.map(x=>x.quantity+' × '+label(x)).join('\\n');if(!window.confirm('Libertar mesa e encerrar pedido?\\n'+summary+'\\nTotal: '+money(o.total_cents)))return null;const res=await db.rpc('qp_order_close',{p_date:c.date,p_service:c.service,p_group:group,p_expected_layout:base.revision,p_occupancy:occ.id,p_device:device.id,p_expected_order:o.revision,p_request:uuid()});if(res.error)throw res.error;return true;};
+const previousBack=window.qpBack;window.qpBack=()=>{if(dlg.open){close();return true;}return previousBack?.();};
 })();
