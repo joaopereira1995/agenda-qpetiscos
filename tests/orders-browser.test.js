@@ -15,20 +15,20 @@ await tapPage.evaluate(handlers=>{
  const renderTables=()=>{svg.innerHTML='<g data-table="3"><rect x="20" y="20" width="120" height="100" fill="red"/></g>';};
  eval(handlers);
 },handlers);
-await tapPage.touchscreen.tap(60,60);assert.deepEqual(await tapPage.evaluate(()=>window.opened),[]);assert.equal(await tapPage.evaluate(()=>window.selectedTable()),3);await tapPage.evaluate(()=>window.occupied=false);await tapPage.touchscreen.tap(60,60);assert.deepEqual(await tapPage.evaluate(()=>window.opened),[3]);console.log('PASS Chromium occupied selection and free-table opening');
+await tapPage.touchscreen.tap(60,60);assert.deepEqual(await tapPage.evaluate(()=>window.opened),[]);assert.equal(await tapPage.evaluate(()=>window.selectedTable()),3);await tapPage.evaluate(()=>window.occupied=false);await tapPage.touchscreen.tap(60,60);assert.deepEqual(await tapPage.evaluate(()=>window.opened),[]);console.log('PASS Chromium occupied and free tables select without opening');
 await tapPage.close();
 
 for(const [width,height] of [[1366,768],[390,844]]){
  for(const theme of ['white','night','lightbrown','brown']){
  const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,isMobile:width<500});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><html data-theme="'+theme+'"><body></body></html>');
+ await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><html data-theme="'+theme+'"><body><button id="moreOrders" hidden>Pedidos</button></body></html>');
  await page.addStyleTag({content:read('shared/themes.css')+'\n'+read('shared/base.css')});
  await page.addScriptTag({content:`
  const qpBeta=true,user={id:'qa'},device={id:'qa-device'},qpReadOnly=()=>false;
  const store=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}});
- let request=null,revision=0,confirmed=null,closeCalls=0;
- const db={rpc:async(name,args)=>{if(name==='qp_order_edit_lock')return {data:true};if(name==='qp_order_close'){closeCalls++;return {data:{}};}if(name==='qp_order_submit'){request=args;revision++;confirmed={revision,total_cents:args.p_lines.reduce((sum,l)=>sum+QPOrderCore.catalog.find(v=>v.id===l.id).cents*l.quantity,0),notes:args.p_notes,lines:args.p_lines.map(l=>({...QPOrderCore.catalog.find(v=>v.id===l.id),quantity:l.quantity,notes:l.notes}))};return {data:confirmed};}throw Error(name);},from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:confirmed}),then:(resolve)=>resolve({data:confirmed?[{group_id:'qa-group'}]:[]})};return q;}};
+ let request=null,revision=0,confirmed=null,closeCalls=0,directoryCalls=[];
+ const db={rpc:async(name,args)=>{if(name==='qp_order_directory'){directoryCalls.push(args);return {data:confirmed?[{...confirmed,table_number:3,group_id:'qa-group',service_date:'2026-12-10',service:'dinner',state:args.p_state,can_edit:false}]:[]};}if(name==='qp_order_edit_lock')return {data:true};if(name==='qp_order_close'){closeCalls++;return {data:{}};}if(name==='qp_order_submit'){request=args;revision++;confirmed={revision,total_cents:args.p_lines.reduce((sum,l)=>sum+QPOrderCore.catalog.find(v=>v.id===l.id).cents*l.quantity,0),notes:args.p_notes,lines:args.p_lines.map(l=>({...QPOrderCore.catalog.find(v=>v.id===l.id),quantity:l.quantity,notes:l.notes}))};return {data:confirmed};}throw Error(name);},from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:confirmed}),then:(resolve)=>resolve({data:confirmed?[{group_id:'qa-group'}]:[]})};return q;}};
  `});
  await page.addScriptTag({content:read('core/orders-core.js')});await page.addScriptTag({content:read('core/orders-ui.js')});
  await page.evaluate(()=>qpOrderOpen('qa-group',3,()=>{}));
@@ -45,7 +45,7 @@ for(const [width,height] of [[1366,768],[390,844]]){
  await page.screenshot({path:'qa-orders/'+width+'-'+theme+'.png'});
  const save=panel.getByRole('button',{name:'Adicionar ao pedido (2)'});const saveRect=await save.boundingBox();assert.ok(saveRect&&saveRect.y>=0&&saveRect.y+saveRect.height<=height+.1,'Save button outside viewport');
  await save.click();assert.equal(await page.locator('.qpOrderCount').textContent(),'2');
- if(width<500){await page.locator('.qpOrderCartButton').click();}
+ if(width<500){await page.locator('.qpOrderCartButton').click();assert.equal(await page.locator('.qpOrderSearch').isVisible(),false);assert.equal(await page.locator('.qpOrderCatBar').isVisible(),false);assert.equal(await page.locator('.qpOrderDesktopTitle').isVisible(),false);}await page.screenshot({path:'qa-orders/cart-'+width+'-'+theme+'.png'});
  assert.match(await page.locator('.qpOrderLines').textContent(),/SEM OVO/);assert.match(await page.locator('.qpOrderLines').textContent(),/1\/2/);
  await page.locator('.qpOrderSend').click();await page.waitForFunction(()=>!!request);const submitted=await page.evaluate(()=>request);
  assert.equal(submitted.p_lines[0].quantity,2);assert.equal(submitted.p_lines[0].id,'2-1-1');assert.equal(submitted.p_lines[0].notes,'SEM OVO · Bem passado');
@@ -59,6 +59,8 @@ for(const [width,height] of [[1366,768],[390,844]]){
  await confirmation.getByRole('button',{name:'Cancelar',exact:true}).click();assert.equal(await page.evaluate(()=>window.closeResult),null);assert.equal(await page.evaluate(()=>closeCalls),0);
  await page.evaluate(()=>{window.closeResult=qpOrderClose({date:'2026-12-10',service:'dinner'},{revision:1},{id:'occ',group_id:'qa-group'});});
  await confirmation.getByRole('button',{name:'Libertar mesa',exact:true}).click();assert.equal(await page.evaluate(()=>window.closeResult),true);assert.equal(await page.evaluate(()=>closeCalls),1);
+ await page.getByRole('button',{name:'Pedidos',exact:true}).click();await page.locator('#qpOrderDirectory .qpDirectoryRow').first().waitFor();await page.screenshot({path:'qa-orders/directory-'+width+'-'+theme+'.png'});
+ await page.locator('#qpOrderDirectory').getByRole('button',{name:'Histórico',exact:true}).click();await page.locator('#qpOrderDirectory .qpDirectoryRow').first().click();assert.match(await page.locator('#qpOrderDirectory').textContent(),/Total:/);assert.equal(await page.evaluate(()=>directoryCalls.at(-1).p_state),'closed');await page.locator('#qpOrderDirectory').getByRole('button',{name:'Fechar',exact:true}).click();
  assert.deepEqual(errors,[]);
  console.log('PASS '+width+' '+theme+' geometry, default dose, ingredients, quantity, sticky action and submit');
  await page.close();

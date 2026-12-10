@@ -35,6 +35,7 @@ jobs:
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
           node tests/orders-browser.test.js
+          node tests/orders-floor.test.js
 
       - name: Evidência visual Android TEST
         if: github.ref_name == 'develop' && always()
