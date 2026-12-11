@@ -1,1 +1,1 @@
-window.qpRelease={"version":"0.13.0","build":968,"stage":"Beta 1.4","changes":["Atalhos independentes de pedido e libertação no Widget Mesas.","Acesso aos pedidos ativos e histórico em Mais e no menu lateral Web."]};
+window.qpRelease={"version":"0.13.0","build":969,"stage":"Beta 1.5","changes":["PROT-16: nova consulta de pedidos Web e Android, lista e detalhe responsivos.","Pesquisa instantânea, filtros compactos, total fixo e fecho do popup Web pelo exterior."]};
