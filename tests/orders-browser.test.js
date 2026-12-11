@@ -54,6 +54,9 @@ for(const [width,height] of [[1366,768],[390,844]]){
  await page.getByText('Pedido enviado.',{exact:true}).waitFor();
  if(width<500)await page.locator('.qpOrderCartTitle').getByRole('button',{name:'Voltar à ementa',exact:true}).click();
  await page.locator('#qpOrderEditor').getByRole('button',{name:'Fechar',exact:true}).click();
+ await page.evaluate(()=>{lockHolder='joao';});await page.evaluate(()=>qpOrderOpen('qa-group',3,()=>{}));await lock.waitFor();assert.match(await lock.textContent(),/JOÃO/);await page.evaluate(()=>{confirmed.lines[0].quantity=3;confirmed.total_cents=confirmed.lines[0].cents*3;confirmed.revision=++revision;lockHolder=null;});await lock.waitFor({state:'hidden',timeout:8000});assert.equal(await page.locator('.qpOrderCount').textContent(),'3');
+ await page.context().setOffline(true);await page.evaluate(()=>window.dispatchEvent(new Event('offline')));await lock.waitFor();assert.equal(await page.locator('.qpOrderProduct').first().isDisabled(),true);
+ await page.context().setOffline(false);await page.evaluate(()=>window.dispatchEvent(new Event('online')));await lock.waitFor({state:'hidden',timeout:8000});assert.equal(await page.locator('.qpOrderCount').textContent(),'3');await page.locator('#qpOrderEditor').getByRole('button',{name:'Fechar',exact:true}).click();
  await page.evaluate(()=>{window.confirm=()=>{throw Error('Native confirm forbidden');};window.closeResult=qpOrderClose({date:'2026-12-10',service:'dinner'},{revision:1},{id:'occ',group_id:'qa-group'});});
  const confirmation=page.locator('#qpOrderConfirm');await confirmation.waitFor();
  assert.match(await confirmation.textContent(),/Libertar mesa e encerrar pedido/);
