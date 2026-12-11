@@ -56,5 +56,9 @@
   "tableBadge": "local:table-badge",
   "rotateTable": "rotate-cw",
   "splitTable": "columns-2",
-  "releaseTable": "local:table-release"
+  "releaseTable": "local:table-release",
+  "volume2": "volume-2",
+  "volumeX": "volume-x",
+  "maximize": "maximize",
+  "eyeOff": "eye-off"
 }

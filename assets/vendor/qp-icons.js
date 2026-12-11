@@ -8,3 +8,5 @@ window.QP_ICON_PATHS.tableBadge="<rect x=\"4.5\" y=\"4.5\" width=\"15\" height=\
 window.QP_ICON_PATHS.wifiOn='<path d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.86a10 10 0 0 1 14 0M8.5 16.43a5 5 0 0 1 7 0"/>';
 window.QP_ICON_PATHS.activity='<path d="M22 12h-4l-3 9-6-18-3 9H2"/>';
 window.QP_ICON_PATHS.releaseTable='<path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/>';
+
+Object.assign(window.QP_ICON_PATHS,{volume2:'<path d="M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6M18 5a9 9 0 0 1 0 14"/>',volumeX:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6"/>',maximize:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',eyeOff:'<path d="M3 3l18 18M10 10a3 3 0 0 0 4 4M6 6C3 8 2 12 2 12s4 7 10 7a10 10 0 0 0 5-2M10 5h2c6 0 10 7 10 7s-1 3-4 5"/>'});

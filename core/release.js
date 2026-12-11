@@ -1,1 +1,1 @@
-window.qpRelease={"version":"0.13.0","build":971,"stage":"Beta 2","changes":["Modo Cozinha dedicado: comandas sincronizadas, alterações, Visto e ocultação recuperável.","Preferências de cozinha por dispositivo, som e ecrã ligado."]};
+window.qpRelease={"version":"0.13.0","build":972,"stage":"Beta 2.1","changes":["PROT-11 Rev.0.5: novo design do Modo Cozinha e isolamento dos estilos.","Indicadores legíveis, comandas, iconografia e contraste nos quatro temas."]};
