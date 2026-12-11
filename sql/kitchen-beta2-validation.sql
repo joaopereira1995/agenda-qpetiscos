@@ -31,5 +31,7 @@ begin
  begin perform public.qp_kitchen_read(gen_random_uuid(),'miguel');raise exception 'invalid device accepted';exception when insufficient_privilege then null;end;
  if has_function_privilege('anon','public.qp_kitchen_read(uuid,text)','EXECUTE') or has_function_privilege('anon','public.qp_kitchen_action(uuid,text,uuid,bigint,text)','EXECUTE') then raise exception 'anon';end if;
  perform public.qp_order_edit_lock_v2(g.id,d1,a,'joao',true);
+ perform public.qp_order_close(g.service_date,g.service,g.id,(select revision from public.table_layouts where user_id=u and service_date=g.service_date and service=g.service),(select id from public.table_occupancy where user_id=u and group_id=g.id and released_at is null and invalidated_at is null),d1,2,gen_random_uuid());
+ if exists(select 1 from jsonb_array_elements(public.qp_kitchen_read(d2,'miguel')) j where j->>'id'=o::text) then raise exception 'closed order still visible';end if;
 end $qa$;
 rollback;
