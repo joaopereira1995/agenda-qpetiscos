@@ -1,1 +1,1 @@
-window.qpRelease={"version":"0.13.0","build":970,"stage":"Beta 1.6","changes":["PROT-17: identificação do funcionário e recuperação automática do bloqueio de pedidos.","Autoria da última edição no detalhe."]};
+window.qpRelease={"version":"0.13.0","build":971,"stage":"Beta 2","changes":["Modo Cozinha dedicado: comandas sincronizadas, alterações, Visto e ocultação recuperável.","Preferências de cozinha por dispositivo, som e ecrã ligado."]};

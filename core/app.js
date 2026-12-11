@@ -75,6 +75,7 @@ function swipe(el,fn){let x,y;el.addEventListener('touchstart',e=>{if(e.touches.
 $('updateCheck').onclick=()=>{if(window.QPetiscosNative){window.QPetiscosNative.checkUpdates();return}qpFetchWebHistory(true);return;$('updateResult').textContent='Na versão web, as atualizações são disponibilizadas automaticamente.'};
 const qpBeta=qpWebBeta||!!window.QPetiscosNative?.isBeta?.();
 // The entry belongs to the beta shell, not to the successful loading of an optional module.
+const qpKitchenEntry=document.getElementById('moreKitchen');if(qpKitchenEntry){qpKitchenEntry.hidden=!qpBeta;if(qpBeta)qpKitchenEntry.onclick=()=>window.qpOpenKitchen?.();}
 const qpOrdersEntry=document.getElementById('moreOrders');
 if(qpOrdersEntry){qpOrdersEntry.hidden=!qpBeta;if(qpBeta)qpOrdersEntry.onclick=()=>{if(typeof window.qpOpenOrderDirectory==='function')window.qpOpenOrderDirectory();else feedback('Módulo de pedidos indisponível. Atualiza a aplicação.','warning');};}
 let qpWebEditing=false;
