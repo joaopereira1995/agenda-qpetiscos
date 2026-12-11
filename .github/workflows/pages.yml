@@ -45,6 +45,7 @@ jobs:
           node tests/orders-floor.test.js
           node --check core/kitchen.js
           node tests/kitchen-browser.test.js
+          node tests/kitchen-full-app.test.js
 
       - name: Evidência visual Web DEV
         if: always()
