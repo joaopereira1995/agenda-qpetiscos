@@ -1,7 +1,7 @@
 name: QA visual pedidos (isolado)
 on:
   push:
-    branches: ['fix/orders-965', 'fix/android-menu-966', 'fix/orders-967']
+    branches: ['fix/orders-965', 'fix/android-menu-966', 'fix/orders-967', 'fix/orders-970']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: qa-orders-967
+          name: qa-orders-970
           path: qa-orders
           if-no-files-found: warn

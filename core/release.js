@@ -1,1 +1,1 @@
-window.qpRelease={"version":"0.13.0","build":969,"stage":"Beta 1.5","changes":["PROT-16: nova consulta de pedidos Web e Android, lista e detalhe responsivos.","Pesquisa instantânea, filtros compactos, total fixo e fecho do popup Web pelo exterior."]};
+window.qpRelease={"version":"0.13.0","build":970,"stage":"Beta 1.6","changes":["PROT-17: identificação do funcionário e recuperação automática do bloqueio de pedidos.","Autoria da última edição no detalhe."]};
