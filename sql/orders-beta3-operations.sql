@@ -45,7 +45,7 @@ begin
  else
   -- Reopen only an explicitly closed order on its original, still-free table.
   if not exists(select 1 from public.qp_order_revisions where order_id=o.id and user_id=u and revision=o.revision and operation='close') then raise exception 'QP_ORDER_NOT_REOPENABLE' using errcode='23514';end if;
-  select * into old_occ from public.table_occupancy where user_id=u and group_id=src.id and release_reason='manual' and released_at is not null and invalidated_at is null and released_at<=o.updated_at order by released_at desc,id limit 1;
+  select t0.* into strict old_occ from public.qp_order_revisions r join public.table_history h on h.user_id=r.user_id and h.layout_id=l.id and h.action='release' and h.created_at=r.created_at and h.device_id=r.device_id and h.new_data->>'group_id'=src.id::text join public.table_occupancy t0 on t0.id=(h.old_data->>'occupancy_id')::uuid and t0.user_id=u and t0.group_id=src.id and t0.release_reason='manual' and t0.released_at is not null and t0.invalidated_at is null where r.user_id=u and r.order_id=o.id and r.revision=o.revision and r.operation='close';
   if old_occ.id is null then raise exception 'QP_OCCUPANCY_HISTORY_REQUIRED' using errcode='23514';end if;
   if old_occ.event_id is not null and (not exists(select 1 from public.events where id=old_occ.event_id and user_id=u and table_group_id=src.id and type='reserva' and completed and not auto_completed and deleted_at is null) or exists(select 1 from public.table_occupancy where user_id=u and event_id=old_occ.event_id and released_at is null)) then raise exception 'QP_RESERVATION_CHANGED' using errcode='40001';end if;
  end if;
