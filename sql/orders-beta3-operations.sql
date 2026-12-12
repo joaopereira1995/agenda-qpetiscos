@@ -50,7 +50,7 @@ begin
   if old_occ.event_id is not null and (not exists(select 1 from public.events where id=old_occ.event_id and user_id=u and table_group_id=src.id and type='reserva' and completed and not auto_completed and deleted_at is null) or exists(select 1 from public.table_occupancy where user_id=u and event_id=old_occ.event_id and released_at is null)) then raise exception 'QP_RESERVATION_CHANGED' using errcode='40001';end if;
  end if;
  insert into public.table_occupancy(user_id,group_id,event_id,occupied_at,predecessor_id,event_snapshot,group_snapshot,occupied_by)
- values(u,dst.id,old_occ.event_id,case when p_action='transfer' then old_occ.occupied_at else t end,old_occ.id,old_occ.event_snapshot,
+ values(u,dst.id,old_occ.event_id,case when p_action='transfer' then old_occ.occupied_at else t end,null,old_occ.event_snapshot,
  jsonb_build_object('id',dst.id,'number',dst.table_number,'layout_id',l.id,'members',(select jsonb_agg(jsonb_build_object('unit_id',m.unit_id,'x',m.x,'y',m.y,'rotation',m.rotation) order by m.unit_id) from public.table_group_members m where m.user_id=u and m.group_id=dst.id)),p_device) returning id into new_occ;
  update public.qp_orders set group_id=dst.id,state='active',revision=revision+1,updated_at=now() where id=o.id and user_id=u returning * into o;
  update public.table_layouts set revision=revision+1 where id=l.id and user_id=u returning * into l;
