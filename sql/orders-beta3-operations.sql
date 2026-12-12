@@ -23,7 +23,7 @@ begin
   return prior.operation_data->'result';
  end if;
  select * into o from public.qp_orders where id=p_order and user_id=u for update;
- if not found or o.revision<>p_order_revision or o.state<>case when p_action='transfer' then 'active' else 'closed' end then raise exception 'QP_ORDER_CONFLICT' using errcode='40001';end if;
+ if not found or o.revision<>p_order_revision or o.state<>(case when p_action='transfer' then 'active' else 'closed' end) then raise exception 'QP_ORDER_CONFLICT' using errcode='40001';end if;
  select * into src from public.table_groups where id=o.group_id and user_id=u and retired_at is null;
  if not found then raise exception 'QP_LAYOUT_CONFLICT' using errcode='40001';end if;
  select * into dst from public.table_groups where id=p_target and user_id=u and layout_id=src.layout_id and retired_at is null;
