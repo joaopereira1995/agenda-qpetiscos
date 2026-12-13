@@ -167,6 +167,21 @@ AS $function$
  order by o.updated_at desc,o.id limit 50 offset greatest(coalesce(p_offset,0),0)
  ) x
 $function$;
+CREATE OR REPLACE FUNCTION public.qp_b6_read(p_date date, p_service text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+ WITH layout AS (SELECT * FROM public.table_layouts WHERE user_id=auth.uid() AND service_date=p_date AND service=p_service),
+ cut AS (SELECT (p_date+CASE WHEN p_service='lunch' THEN TIME '15:00' WHEN p_service='dinner' THEN TIME '22:00' END) AT TIME ZONE 'Europe/Lisbon' AS cutoff),
+ state AS (SELECT (SELECT closed_at IS NOT NULL FROM layout) IS TRUE OR statement_timestamp()>=(SELECT cutoff FROM cut) AS closed),
+ base AS (SELECT public.qp_b5_read(p_date,p_service) AS snapshot)
+ SELECT jsonb_build_object('layout',base.snapshot,'closed',state.closed,'cutoff_at',cut.cutoff,'server_time',statement_timestamp(),
+ 'occupancies',coalesce((SELECT jsonb_agg(jsonb_build_object('id',o.id,'group_id',o.group_id,'event_id',o.event_id,'walk_in',o.event_id IS NULL,'name',CASE WHEN o.event_id IS NULL THEN 'Sem reserva' ELSE e.name END,'time',CASE WHEN o.event_id IS NULL THEN (o.occupied_at AT TIME ZONE 'Europe/Lisbon')::time ELSE e.event_time END,'occupied_at',o.occupied_at,'order_active',exists(select 1 from public.qp_orders po where po.user_id=o.user_id and po.group_id=o.group_id and po.state='active')) ORDER BY o.group_id) FROM public.table_occupancy o JOIN public.table_groups g ON g.id=o.group_id AND g.user_id=o.user_id JOIN layout l ON l.id=g.layout_id AND l.user_id=g.user_id LEFT JOIN public.events e ON e.id=o.event_id AND e.user_id=o.user_id WHERE o.released_at IS NULL AND o.invalidated_at IS NULL AND (NOT state.closed OR exists(select 1 from public.qp_orders po where po.user_id=o.user_id and po.group_id=o.group_id and po.state='active'))),'[]'::jsonb),
+ 'pending',coalesce((SELECT jsonb_agg(jsonb_build_object('id',e.id,'group_id',e.table_group_id,'number',e.table_number,'name',e.name,'time',e.event_time,'people',e.people_count,'updated_at',e.updated_at,'service_status',e.service_status) ORDER BY e.event_time,e.id) FROM public.events e WHERE e.user_id=auth.uid() AND e.type='reserva' AND e.event_date=p_date AND (CASE WHEN e.event_time<TIME '15:00' THEN 'lunch' ELSE 'dinner' END)=p_service AND NOT e.completed AND e.deleted_at IS NULL),'[]'::jsonb))
+ FROM base,cut,state WHERE auth.uid() IS NOT NULL AND p_date IS NOT NULL AND p_service IN ('lunch','dinner')
+$function$;
 -- Repair only uniquely attributable previous automatic releases. Preserve prior released row.
 -- No data change for ambiguous records; they must remain visible for explicit reconciliation.
 do $repair$

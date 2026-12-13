@@ -21,3 +21,35 @@ jobs:
           name: qa-beta3-transfer-partial
           path: qa-orders
           if-no-files-found: warn
+  regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/orders-browser.test.js && node tests/orders-floor.test.js && node tests/kitchen-browser.test.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-beta3-regression
+          path: qa-orders
+          if-no-files-found: warn
+  full-kitchen:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/kitchen-full-app.test.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-beta3-full-kitchen
+          path: qa-orders
+          if-no-files-found: warn

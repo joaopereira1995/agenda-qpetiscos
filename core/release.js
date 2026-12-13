@@ -1,1 +1,1 @@
-window.qpRelease={"version":"0.13.0","build":972,"stage":"Beta 2.1","changes":["PROT-11 Rev.0.5: novo design do Modo Cozinha e isolamento dos estilos.","Indicadores legíveis, comandas, iconografia e contraste nos quatro temas."]};
+window.qpRelease={"version":"0.13.0","build":973,"stage":"Beta 3","changes":["Transferência, junção e separação de mesas com pedidos ativos.","Histórico, reabertura e continuidade do pedido após o serviço."]};
