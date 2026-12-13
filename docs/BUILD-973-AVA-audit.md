@@ -16,3 +16,23 @@ AVA-010/011: kitchen move and merge messages, no false NEW lines or reset timer;
 AVA-012/013: reopening and draft reconciliation, stale client, competing devices, idempotency, PED-033 lifecycle.
 AVA-015/016: fresh TEST backup, rollback tests, real authenticated role, cross-owner denied, CI and manual QA. No build bump or integration until remaining gates addressed.
 Existing baseline and 106 PASS scenarios retained. No Beta 4.
+
+## Candidate implementation and validation, 13 December 2026
+
+The preceding sections record the initial audit. The candidate code is a3462d5a59c5f0514629c568ac992df80578d9e2; the eight frozen prototypes, 94 references and 106 historical Build 972 PASS results remain unchanged. Backup TEST #14: run 49013034450, artifact 16633716080. No restore was executed. Seven SQL files must be applied atomically, in this order:
+
+1. `orders-beta3-reservation-links.sql`
+2. `orders-beta3-draft-claims.sql`
+3. `orders-beta3-operations.sql`
+4. `orders-beta3-ped033.sql`
+5. `orders-beta3-geometry.sql`
+6. `orders-beta3-kitchen.sql`
+7. `orders-beta3-final-guards.sql`
+
+Confirmed in TEST transactions with rollback: full move, eligible destination, exact order conservation, joined source order history, separation choice, both arrived reservations retained, chained kitchen acknowledgement and unchanged arrival timestamp, reopening, stale revision/request/actor rejection, persisted draft claim, invalid geometry rollback, ordinary renumber notice, manual release protection and draft recovery after cutoff. Geometry uses the original G2 validator. The closed-service repair only reinstates uniquely attributable prior occupancies, never deletes orders. The validation SQL files cover operations, geometry, reservations, cutoff, PED-033 and authenticated role. Additional rollback trials covered ordinary renumber, direct release, first-order draft cutoff and joining an occupied table without an order.
+
+Isolated run 49132287683: 8 transfer/confirmation scenarios, 12 actual browser pointer interactions (four themes, three viewports), 6 static groups and 60 integrated kitchen checks confirmed. Build 972 regression run 49131729439: 33 browser checks confirmed, including one selection smoke check plus 32 editor/floor/kitchen checks. Final regression gate of run 49132287683 must also succeed before deployment. UI fixtures mock RPC responses; database transactions independently exercise real TEST SQL, including actual authenticated role. Physical Android widgets and cross-device live acceptance remain unverified. These counts do not constitute a 28/28 manual acceptance.
+
+AVA trace: 001 audit; 002–003 transfer and targets; 004–009 join, merge, split, destination, renumber, reservations; 010–011 kitchen and history; 012 reopen; 013 concurrency, drafts, request idempotency; 014 Web/Android shared UI and widget routing; 015 SQL/security/regression; 016 publication gate. QA-973-01–04 transfer; 05–08 join/merge; 09–12 split/geometry; 13–16 reservation/occupancy/renumber; 17–20 kitchen/history; 21–24 concurrency/recovery; 25–28 reopen/security/regression. Retain individual acceptance as a separate exercise, no automatic PASS for unexecuted tests.
+
+Compatibility: local drafts created before a server claim existed cannot be discovered retroactively. Update all TEST devices to Build 973 and review any outstanding legacy local draft. An old v2 client can register a conservative claim but cannot clear it with the v3 clean confirmation; use the updated origin device. A draft held by a disconnected device is not silently discarded. Reopen is restricted to the same eligible open service with the original free group. No Beta 4 work or production access.
