@@ -42,7 +42,7 @@ begin
  select * into strict chosen from public.table_occupancy where user_id=u and group_id=any(old_groups) and released_at is null and invalidated_at is null order by (event_id is not null) desc,occupied_at,id limit 1;
  if chosen.event_id is not null and not exists(select 1 from public.events e where e.id=chosen.event_id and e.user_id=u and e.table_group_id=chosen.group_id and e.completed and not e.auto_completed and e.deleted_at is null) then raise exception 'QP_RESERVATION_CHANGED' using errcode='40001';end if;
  select * into strict keep from public.qp_orders where user_id=u and group_id=any(old_groups) and state='active' order by created_at,id limit 1;
- select coalesce(jsonb_agg(a order by ord.created_at,ord.id,idx),'[]') into combined_lines from public.qp_orders ord cross join lateral jsonb_array_elements(ord.lines) with ordinality as i(a,idx) where ord.user_id=u and ord.group_id=any(old_groups) and ord.state='active';
+ select coalesce(jsonb_agg(item order by oo.created_at,oo.id,idx),'[]') into combined_lines from public.qp_orders oo cross join lateral jsonb_array_elements(oo.lines) with ordinality as i(item,idx) where oo.user_id=u and oo.group_id=any(old_groups) and oo.state='active';
  select sum(total_cents),coalesce(string_agg(nullif(notes,''),E'\n' order by created_at,id),'') into total,combined_notes from public.qp_orders where user_id=u and group_id=any(old_groups) and state='active';
  stamp:=qp_tables_b5_private.b6_now();
  for a in select * from public.table_occupancy where user_id=u and group_id=any(old_groups) and released_at is null for update loop
