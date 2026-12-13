@@ -26,5 +26,5 @@ returns jsonb language sql security invoker set search_path='' as $$select qp_or
 revoke all on function public.qp_order_edit_lock_v3(uuid,uuid,uuid,text,boolean,boolean) from public,anon,authenticated;
 grant execute on function public.qp_order_edit_lock_v3(uuid,uuid,uuid,text,boolean,boolean) to authenticated;
 -- Legacy TEST clients also register a claim; only v3 can confirm that the local draft is clean.
-create or replace function public.qp_order_edit_lock_v2(p_group uuid,p_device uuid,p_token uuid,p_profile text,p_release boolean) returns jsonb language sql security invoker set search_path='' as $select qp_orders_private.edit_lock_v3(p_group,p_device,p_token,p_profile,p_release,false)$;
+create or replace function public.qp_order_edit_lock_v2(p_group uuid,p_device uuid,p_token uuid,p_profile text,p_release boolean) returns jsonb language sql security invoker set search_path='' as $$select qp_orders_private.edit_lock_v3(p_group,p_device,p_token,p_profile,p_release,false)$$;
 commit;

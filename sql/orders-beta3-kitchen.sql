@@ -1,6 +1,6 @@
 -- Candidate, depends on operations migration.
 begin;
-create function qp_orders_private.kitchen_safe_lines(p jsonb) returns jsonb language sql immutable set search_path='' as $select coalesce(jsonb_agg(jsonb_build_object('id',a->>'id','name',a->>'name','variant',a->>'variant','quantity',a->'quantity','notes',a->>'notes') order by ord),'[]'::jsonb) from jsonb_array_elements(coalesce(p,'[]')) with ordinality as i(a,ord)$;
+create function qp_orders_private.kitchen_safe_lines(p jsonb) returns jsonb language sql immutable set search_path='' as $$select coalesce(jsonb_agg(jsonb_build_object('id',a->>'id','name',a->>'name','variant',a->>'variant','quantity',a->'quantity','notes',a->>'notes') order by ord),'[]'::jsonb) from jsonb_array_elements(coalesce(p,'[]')) with ordinality as i(a,ord)$$;
 revoke all on function qp_orders_private.kitchen_safe_lines(jsonb) from public,anon,authenticated;
 CREATE OR REPLACE FUNCTION qp_orders_private.kitchen_read(p_device uuid, p_profile text)
  RETURNS jsonb

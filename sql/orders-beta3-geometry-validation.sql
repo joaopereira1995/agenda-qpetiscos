@@ -13,12 +13,12 @@ begin
  perform public.qp_g2_occupy(l.service_date,l.service,a,2,l.revision,d);
  select revision into rev from public.table_layouts where id=l.id;
  perform public.qp_g2_occupy(l.service_date,l.service,b,3,rev,d);
- perform public.qp_order_edit_lock_v2(a,d,tok,'joao',false);
+ perform public.qp_order_edit_lock_v3(a,d,tok,'joao',false,false);
  res:=public.qp_order_submit_v2(a,d,0,gen_random_uuid(),'[{"id":"1-1-1","quantity":2,"notes":"SEM ALHO"}]'::jsonb,'Primeiro',tok,'joao');o1:=(res->>'id')::uuid;total:=(res->>'total_cents')::bigint;
- perform public.qp_order_edit_lock_v2(a,d,tok,'joao',true);
- perform public.qp_order_edit_lock_v2(b,d,tok,'miguel',false);
+ perform public.qp_order_edit_lock_v3(a,d,tok,'joao',true,true);
+ perform public.qp_order_edit_lock_v3(b,d,tok,'miguel',false,false);
  res:=public.qp_order_submit_v2(b,d,0,gen_random_uuid(),'[{"id":"12-1-1","quantity":3,"notes":""}]'::jsonb,'Segundo',tok,'miguel');o2:=(res->>'id')::uuid;total:=total+(res->>'total_cents')::bigint;
- perform public.qp_order_edit_lock_v2(b,d,tok,'miguel',true);
+ perform public.qp_order_edit_lock_v3(b,d,tok,'miguel',true,true);
  select revision into rev from public.table_layouts where id=l.id;
  select jsonb_agg(jsonb_build_object('group_id',m.group_id,'number',g.table_number,'unit_id',m.unit_id,'x',m.x,'y',m.y,'rotation',m.rotation) order by m.unit_id) into before_mem from public.table_group_members m join public.table_groups g on g.id=m.group_id and g.user_id=m.user_id where m.user_id=u and m.layout_id=l.id;
  select jsonb_agg(jsonb_build_object('group_id',case when m.group_id=b then a else m.group_id end,'number',case when g.table_number=3 then 2 when g.table_number>3 then g.table_number-1 else g.table_number end,'unit_id',m.unit_id,'x',m.x,'y',case when m.unit_id='3' then 104 else m.y end,'rotation',m.rotation) order by m.unit_id) into mem from public.table_group_members m join public.table_groups g on g.id=m.group_id and g.user_id=m.user_id where m.user_id=u and m.layout_id=l.id;
