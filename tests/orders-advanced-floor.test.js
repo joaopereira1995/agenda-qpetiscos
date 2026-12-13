@@ -1,0 +1,32 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const read=p=>fs.readFileSync(p,'utf8');
+const src=read('core/tables.js'),prefix=src.slice(src.indexOf('const G1 ='),src.indexOf('const B5=')),mount=src.slice(src.indexOf('window.qpMountTables=function'),src.indexOf('\n})();\nfunction qpSwapAndroidNavigation'));
+(async()=>{const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+fs.mkdirSync('qa-orders',{recursive:true});
+try{for(const [width,height] of [[1366,900],[820,1100],[390,844]])for(const theme of ['white','night','lightbrown','brown']){
+ const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,isMobile:width<500});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><html class="'+(width>=768?'qpDesktop':'')+'" data-theme="'+theme+'"><body><main><section id="tablesPanel"><div class="qpTablesHeading"></div><div id="tablesHost"></div></section><div id="syncBanner"></div></main></body></html>');
+ await page.addStyleTag({content:read('shared/themes.css')+'\n'+read('shared/base.css')+'\n'+(width>=768?read('desktop/desktop.css')+'\n':'')+read('shared/tables.css')});
+ await page.addScriptTag({content:`
+ const qpBeta=true,user={id:'qa'},device={id:'qa-device'},busy=false,tab='tables',searching=false,events=[{id:'reservation'}],qpReadOnly=()=>false,today=()=> '2026-12-10',iso=d=>d.toISOString().slice(0,10),refresh=async()=>{},feedback=()=>{},openForm=()=>{},showDetails=e=>window.reservation=e.id,qi=()=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4H20V20H4Z"/></svg>';
+ `+prefix+`
+ let v={id:'layout',geometry_version:2,revision:1,groups:G2.groups.map((g,i)=>({id:'group-'+(i+1),number:i+1,members:g.map(id=>({...G2.parts.find(p=>p.id===id),unit_id:id,rotation:0}))}))};
+ const pending=[{id:'reservation',group_id:'group-5',number:5,name:'Rui Costa',time:'20:15',people:5}];
+ let active=new Set(['group-2','group-3']);let occs=[...active].map(id=>({id:'occ-'+id,group_id:id,name:'QA',time:'19:30',order_active:true}));let closed=false,calls=[];
+ const record={has:true,fresh:true,value:v,lastRead:Date.now(),ops:{server_time:'2026-12-10T19:30:00Z',receivedAt:performance.now(),pending,occupancies:occs}};
+ const B5={context:(date,service)=>({date,service,key:date+'/'+service}),entry:()=>record,online:()=>true,closed:()=>closed,stateFor:(e,g)=>active.has(g.id)?'occupied':closed?'closed':g.id==='group-5'?'reserved':'free',stateLabel:s=>({occupied:'Ocupada',reserved:'Reservada',free:'Livre',closed:'Encerrada'})[s],rows:v=>v.groups,rt:()=> 'ready',read:async()=>v,message:e=>e.message,watch:()=>{},occupant:(e,g)=>occs.find(o=>o.group_id===g.id)||null,pendingFor:(e,g)=>pending.filter(p=>p.group_id===g.id)};
+ window.orderOpens=[];window.qpOrderOpen=(id,n)=>window.orderOpens.push([id,n]);window.qpOrderActive=id=>active.has(id);window.qpOrderSummary=id=>active.has(id)?{count:3,cents:2360}:null;window.qpActiveProfile=()=>({id:'joao'});window.qpOrderClose=async()=>true;window.qpOrderGeometry=async(c,base,members,action,sources,targets,guard)=>{if(!guard())throw Error('guard');const dest=action==='split'?targets.find(t=>t.units.includes('3')):targets[0];calls.push({action,sources,targets,dest,members});const map=new Map();for(const m of members){if(!map.has(m.group_id))map.set(m.group_id,{id:m.group_id,number:m.number,members:[]});const p=G2.parts.find(x=>x.id===m.unit_id);map.get(m.group_id).members.push({...m,w:m.rotation%180?p.h:p.w,h:m.rotation%180?p.w:p.h});}for(const id of sources)active.delete(id);active.add(dest.id);occs=[...active].map(id=>({id:'occ-'+id,group_id:id,name:'QA',time:'19:30',order_active:true}));v={...v,revision:v.revision+1,groups:[...map.values()].sort((a,b)=>a.number-b.number)};record.value=v;record.ops.occupancies=occs;return {group_id:dest.id,layout_revision:v.revision};};
+ `+mount+`
+ window.qpMountTables(document.getElementById('tablesHost'));window.qpTablesOpen('2026-12-10','dinner');
+ `});
+ const table=n=>page.locator('.qpTable[data-table="'+n+'"]');
+ const detail=page.locator('#qpTablesDetail');
+ await page.locator('#qpTablesEdit').click();
+ const dragUnit=async(id,x,y)=>{const unit=page.locator('.qpTable rect[data-part="'+id+'"]');await unit.scrollIntoViewIfNeeded();const box=await unit.boundingBox();const target=await unit.evaluate((n,p)=>{const svg=n.ownerSVGElement,pt=svg.createSVGPoint();pt.x=p.x;pt.y=p.y;const q=pt.matrixTransform(svg.getScreenCTM());return {x:q.x,y:q.y};},{x,y});await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(target.x,target.y,{steps:10});await page.mouse.up();};
+ await dragUnit('3',56,127);await page.waitForFunction(()=>calls.length===1);assert.equal(await page.evaluate(()=>calls[0].action),'join');assert.deepEqual((await page.evaluate(()=>calls[0].sources)).sort(),['group-2','group-3']);await page.waitForFunction(()=>!document.querySelector('#qpTablesEdit').disabled);
+ const joined=await page.evaluate(()=>calls[0].dest.number);await table(joined).locator('rect').first().click();await detail.getByRole('button',{name:'Separar mesas',exact:true}).click();await dragUnit('3',56,168);await page.waitForFunction(()=>calls.length===2);assert.equal(await page.evaluate(()=>calls[1].action),'split');assert.ok(await page.evaluate(()=>calls[1].dest.units.includes('3')));await page.waitForFunction(()=>!document.querySelector('#qpTablesEdit').disabled);
+ await page.screenshot({path:'qa-orders/advanced-floor-'+width+'-'+theme+'.png',fullPage:true});
+ await page.locator('#qpTablesEdit').click();await page.evaluate(()=>{closed=true;window.qpTablesRefresh();});const n=await page.evaluate(()=>calls[1].dest.number);await table(n).locator('rect').first().click();await detail.getByRole('button',{name:'Pedido de mesa',exact:true}).click();assert.equal(await page.evaluate(()=>window.orderOpens.length),1);assert.equal(await page.locator('#qpTablesEdit').isDisabled(),true);assert.equal(await detail.getByRole('button',{name:'Libertar mesa',exact:true}).count(),1);
+ assert.deepEqual(errors,[]);console.log('PASS advanced floor '+width+' '+theme+' join, split and late-service controls');await page.close();
+}}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
