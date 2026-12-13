@@ -31,8 +31,8 @@ begin
  select * into l from public.table_layouts where id=src.layout_id and user_id=u for update;
  t:=qp_tables_b5_private.b6_now();
  if not found or l.revision<>p_layout_revision or l.closed_at is not null or l.geometry_version<>2 or not qp_tables_b5_private.b6_eligible(l.service_date,l.service,t) then raise exception 'QP_SERVICE_CLOSED_OR_CHANGED' using errcode='40001';end if;
- if exists(select 1 from qp_orders_private.draft_claims where user_id=u and group_id in(src.id,dst.id)) then raise exception 'QP_DRAFT_PROTECTED' using errcode='23514';end if;
  if exists(select 1 from qp_orders_private.edit_locks where user_id=u and group_id in(src.id,dst.id) and expires_at>clock_timestamp()) then raise exception 'QP_ORDER_LOCKED' using errcode='55P03';end if;
+ if exists(select 1 from qp_orders_private.draft_claims where user_id=u and group_id in(src.id,dst.id)) then raise exception 'QP_DRAFT_PROTECTED' using errcode='23514';end if;
  if exists(select 1 from public.qp_orders where user_id=u and group_id=dst.id and state='active') or exists(select 1 from public.table_occupancy where user_id=u and group_id=dst.id and released_at is null) or exists(select 1 from public.events where user_id=u and type='reserva' and event_date=l.service_date and qp_tables_b5_private.service_for(event_time)=l.service and not completed and deleted_at is null and (table_group_id=dst.id or (table_group_id is null and table_number=dst.table_number))) then raise exception 'QP_RESERVED_GROUP_PROTECTED' using errcode='23514';end if;
  if p_action='transfer' then
   select * into old_occ from public.table_occupancy where id=p_occupancy and user_id=u and group_id=src.id and released_at is null and invalidated_at is null for update;
