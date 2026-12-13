@@ -13,12 +13,12 @@ begin
  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
  select j into strict v from jsonb_array_elements(public.qp_order_directory('active',lay.service_date,lay.service,null,0)) j where j->>'id'=ord.id::text;
  if v->>'service_closed'<>'true' or v->>'can_edit'<>'true' then raise exception 'QA late directory';end if;
- v:=public.qp_order_edit_lock_v2(ord.group_id,d,tok,'joao',false);
+ v:=public.qp_order_edit_lock_v3(ord.group_id,d,tok,'joao',false,false);
  if v->>'acquired'<>'true' then raise exception 'QA late lease';end if;
  select jsonb_agg(jsonb_build_object('id',x->>'id','quantity',x->'quantity','notes',x->>'notes')) into items from jsonb_array_elements(ord.lines) x;
  v:=public.qp_order_submit_v2(ord.group_id,d,ord.revision,gen_random_uuid(),items,ord.notes,tok,'joao');
  if (v->>'revision')::bigint<>ord.revision+1 or (v->>'total_cents')::bigint<>ord.total_cents then raise exception 'QA late submit';end if;
- perform public.qp_order_edit_lock_v2(ord.group_id,d,tok,'joao',true);
+ perform public.qp_order_edit_lock_v3(ord.group_id,d,tok,'joao',true,true);
  select revision into rev from public.table_layouts where id=lay.id;
  perform public.qp_order_close(lay.service_date,lay.service,ord.group_id,rev,a,d,ord.revision+1,gen_random_uuid());
  if exists(select 1 from public.qp_orders where id=ord.id and state='active') or exists(select 1 from public.table_occupancy where id=a and released_at is null) or not exists(select 1 from public.table_layouts where id=lay.id and closed_at=lay.closed_at) then raise exception 'QA late manual closure';end if;

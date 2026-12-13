@@ -12,7 +12,7 @@ begin
  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
  perform public.qp_g2_occupy(l.service_date,l.service,a,an,l.revision,d);
  select id into strict occ from public.table_occupancy where user_id=u and group_id=a and released_at is null;
- v:=public.qp_order_edit_lock_v2(a,d,tok,'joao',false);
+ v:=public.qp_order_edit_lock_v3(a,d,tok,'joao',false,false);
  if v->>'acquired'<>'true' then raise exception 'QA lock';end if;
  v:=public.qp_order_submit_v2(a,d,0,gen_random_uuid(),'[{"id":"1-1-1","quantity":2,"notes":"SEM ALHO"},{"id":"12-1-1","quantity":1,"notes":""}]'::jsonb,'QA',tok,'joao');o:=(v->>'id')::uuid;expected:=(v->>'total_cents')::bigint;
  select j into strict k from jsonb_array_elements(public.qp_kitchen_read(d,'joao')) j where j->>'id'=o::text;
@@ -20,7 +20,7 @@ begin
  perform public.qp_kitchen_action(d,'joao',o,1,'seen');
  select revision into rev from public.table_layouts where id=l.id;
  begin perform public.qp_order_advanced_move('transfer',o,b,rev,1,occ,d,'joao',req);raise exception 'QA accepted locked';exception when lock_not_available then null;end;
- perform public.qp_order_edit_lock_v2(a,d,tok,'joao',true);
+ perform public.qp_order_edit_lock_v3(a,d,tok,'joao',true,true);
  v:=public.qp_order_advanced_move('transfer',o,b,rev,1,occ,d,'joao',req);
  w:=public.qp_order_advanced_move('transfer',o,b,rev,1,occ,d,'joao',req);
  if v is distinct from w or (v->>'total_cents')::bigint<>expected or (v->>'group_id')::uuid<>b then raise exception 'QA transfer';end if;

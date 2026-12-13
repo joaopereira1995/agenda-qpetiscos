@@ -12,8 +12,8 @@ begin
  n:=qp_tables_b5_private.b6_close_due(uid);
  if n<1 or not exists(select 1 from public.table_layouts where id=p.layout_id and closed_at is not null) or not exists(select 1 from public.table_occupancy where id=hold and released_at is null) or not exists(select 1 from public.qp_orders where id=p.id and state='active') then raise exception 'QA cutoff protection';end if;
  perform set_config('request.jwt.claim.sub',uid::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',uid,'role','authenticated')::text,true);
- k:=public.qp_order_edit_lock_v2(p.group_id,d,tok,'joao',false);if k->>'acquired'<>'true' then raise exception 'QA after cutoff edit lock';end if;
- perform public.qp_order_edit_lock_v2(p.group_id,d,tok,'joao',true);
+ k:=public.qp_order_edit_lock_v3(p.group_id,d,tok,'joao',false,false);if k->>'acquired'<>'true' then raise exception 'QA after cutoff edit lock';end if;
+ perform public.qp_order_edit_lock_v3(p.group_id,d,tok,'joao',true,true);
  perform public.qp_order_close(p.service_date,p.service,p.group_id,(select revision from public.table_layouts where id=p.layout_id),hold,d,p.revision,gen_random_uuid());
  if exists(select 1 from public.qp_orders where id=p.id and state='active') or exists(select 1 from public.table_occupancy where id=hold and released_at is null) then raise exception 'QA cutoff manual closure';end if;
 end $cutoff$;
