@@ -15,7 +15,7 @@ BEGIN
    SELECT id INTO dev FROM public.devices WHERE user_id=r.user_id AND platform='system' ORDER BY id LIMIT 1;
    FOR l IN SELECT * FROM public.table_layouts WHERE user_id=r.user_id AND closed_at IS NULL AND qp_tables_b5_private.b6_cutoff(service_date,service)<=t ORDER BY service_date,service FOR UPDATE LOOP
     cutoff:=qp_tables_b5_private.b6_cutoff(l.service_date,l.service);
-    UPDATE public.table_occupancy o SET released_at=greatest(cutoff,o.occupied_at),release_reason='closed',released_by=dev FROM public.table_groups g WHERE g.id=o.group_id AND g.user_id=o.user_id AND g.layout_id=l.id AND o.user_id=r.user_id AND o.released_at IS NULL AND NOT EXISTS(SELECT 1 FROM public.qp_orders p WHERE p.user_id=o.user_id AND p.group_id=o.group_id AND p.state='active');
+    UPDATE public.table_occupancy o SET released_at=greatest(cutoff,o.occupied_at),release_reason='closed',released_by=dev FROM public.table_groups g WHERE g.id=o.group_id AND g.user_id=o.user_id AND g.layout_id=l.id AND o.user_id=r.user_id AND o.released_at IS NULL AND NOT EXISTS(SELECT 1 FROM public.qp_orders p WHERE p.user_id=o.user_id AND p.group_id=o.group_id AND p.state='active') AND NOT EXISTS(SELECT 1 FROM qp_orders_private.draft_claims dc WHERE dc.user_id=o.user_id AND dc.group_id=o.group_id);
     GET DIAGNOSTICS released=ROW_COUNT;
     UPDATE public.table_layouts SET closed_at=cutoff,revision=revision+1 WHERE id=l.id AND user_id=r.user_id;
     INSERT INTO public.table_history(user_id,layout_id,device_id,action,new_data) VALUES(r.user_id,l.id,dev,'close_service',jsonb_build_object('closed_at',cutoff,'released',released,'source','system'));
@@ -41,7 +41,7 @@ begin
   delete from qp_orders_private.edit_locks where user_id=u and group_id=p_group and device_id=p_device and token=p_token;
   return true;
  end if;
- if not exists(select 1 from public.table_groups g join public.table_layouts l on l.id=g.layout_id and l.user_id=g.user_id where g.id=p_group and g.user_id=u and g.retired_at is null and (l.closed_at is null or exists(select 1 from public.qp_orders p where p.user_id=g.user_id and p.group_id=g.id and p.state='active'))) then raise exception 'QP_LAYOUT_CONFLICT' using errcode='40001'; end if;
+ if not exists(select 1 from public.table_groups g join public.table_layouts l on l.id=g.layout_id and l.user_id=g.user_id where g.id=p_group and g.user_id=u and g.retired_at is null and ((l.closed_at is null and qp_tables_b5_private.b6_now()<qp_tables_b5_private.b6_cutoff(l.service_date,l.service)) or exists(select 1 from public.qp_orders p where p.user_id=g.user_id and p.group_id=g.id and p.state='active') or exists(select 1 from qp_orders_private.draft_claims dc where dc.user_id=g.user_id and dc.group_id=g.id and dc.device_id=p_device))) then raise exception 'QP_LAYOUT_CONFLICT' using errcode='40001'; end if;
  insert into qp_orders_private.edit_locks(user_id,group_id,device_id,token,expires_at)
  values(u,p_group,p_device,p_token,clock_timestamp()+interval '2 minutes')
  on conflict(user_id,group_id) do update set device_id=excluded.device_id,token=excluded.token,expires_at=excluded.expires_at,profile=case when qp_orders_private.edit_locks.device_id=p_device and qp_orders_private.edit_locks.token=p_token then qp_orders_private.edit_locks.profile else null end
@@ -72,7 +72,7 @@ begin
  select * into l from public.table_layouts where id=g.layout_id and user_id=u for update;
  if not found then raise exception 'QP_SERVICE_CLOSED' using errcode='23514'; end if;
  select * into o from public.qp_orders where user_id=u and group_id=g.id and state='active' for update;
- if (l.closed_at is not null or not qp_tables_b5_private.b6_eligible(l.service_date,l.service,qp_tables_b5_private.b6_now())) and o.id is null then raise exception 'QP_SERVICE_CLOSED' using errcode='23514';end if;
+ if (l.closed_at is not null or not qp_tables_b5_private.b6_eligible(l.service_date,l.service,qp_tables_b5_private.b6_now())) and o.id is null and not exists(select 1 from qp_orders_private.draft_claims dc where dc.user_id=u and dc.group_id=g.id and dc.device_id=p_device and dc.token=p_token) then raise exception 'QP_SERVICE_CLOSED' using errcode='23514';end if;
  if coalesce(o.revision,0)<>p_expected then raise exception 'QP_ORDER_CONFLICT' using errcode='40001'; end if;
  for item in select value from jsonb_array_elements(p_lines) loop
   if jsonb_typeof(item) is distinct from 'object' or jsonb_typeof(item->'quantity') is distinct from 'number' or (item->>'quantity') !~ '^[1-9][0-9]{0,2}$' then raise exception 'QP_ORDER_INVALID' using errcode='22023'; end if;
@@ -141,7 +141,7 @@ AS $function$
 declare u uuid:=public.qp_perf_require_actor(p_device,p_profile); ok boolean; holder text;
 begin
  perform qp_tables_b5_private.lock_owner(u);
- if not p_release and not exists(select 1 from public.table_groups g join public.table_layouts l on l.id=g.layout_id and l.user_id=g.user_id join public.table_occupancy t on t.group_id=g.id and t.user_id=g.user_id where g.user_id=u and g.id=p_group and g.retired_at is null and (l.closed_at is null or exists(select 1 from public.qp_orders p where p.user_id=g.user_id and p.group_id=g.id and p.state='active')) and t.released_at is null and t.invalidated_at is null) then raise exception 'QP_ORDER_REQUIRES_OCCUPIED' using errcode='23514'; end if;
+ if not p_release and not exists(select 1 from public.table_groups g join public.table_layouts l on l.id=g.layout_id and l.user_id=g.user_id join public.table_occupancy t on t.group_id=g.id and t.user_id=g.user_id where g.user_id=u and g.id=p_group and g.retired_at is null and ((l.closed_at is null and qp_tables_b5_private.b6_now()<qp_tables_b5_private.b6_cutoff(l.service_date,l.service)) or exists(select 1 from public.qp_orders p where p.user_id=g.user_id and p.group_id=g.id and p.state='active') or exists(select 1 from qp_orders_private.draft_claims dc where dc.user_id=g.user_id and dc.group_id=g.id and dc.device_id=p_device)) and t.released_at is null and t.invalidated_at is null) then raise exception 'QP_ORDER_REQUIRES_OCCUPIED' using errcode='23514'; end if;
  ok:=qp_orders_private.edit_lock(p_group,p_device,p_token,p_release);
  if ok and not p_release then update qp_orders_private.edit_locks set profile=p_profile where user_id=u and group_id=p_group and device_id=p_device and token=p_token;
  elsif not ok then select profile into holder from qp_orders_private.edit_locks where user_id=u and group_id=p_group and expires_at>clock_timestamp(); end if;
@@ -167,6 +167,9 @@ AS $function$
  order by o.updated_at desc,o.id limit 50 offset greatest(coalesce(p_offset,0),0)
  ) x
 $function$;
+CREATE FUNCTION qp_orders_private.has_draft_claim(p_group uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $draft$ SELECT exists(select 1 from qp_orders_private.draft_claims dc where dc.user_id=auth.uid() and dc.group_id=p_group) $draft$;
+REVOKE ALL ON FUNCTION qp_orders_private.has_draft_claim(uuid) FROM public,anon,authenticated;
+GRANT EXECUTE ON FUNCTION qp_orders_private.has_draft_claim(uuid) TO authenticated;
 CREATE OR REPLACE FUNCTION public.qp_b6_read(p_date date, p_service text)
  RETURNS jsonb
  LANGUAGE sql
@@ -178,7 +181,7 @@ AS $function$
  state AS (SELECT (SELECT closed_at IS NOT NULL FROM layout) IS TRUE OR statement_timestamp()>=(SELECT cutoff FROM cut) AS closed),
  base AS (SELECT public.qp_b5_read(p_date,p_service) AS snapshot)
  SELECT jsonb_build_object('layout',base.snapshot,'closed',state.closed,'cutoff_at',cut.cutoff,'server_time',statement_timestamp(),
- 'occupancies',coalesce((SELECT jsonb_agg(jsonb_build_object('id',o.id,'group_id',o.group_id,'event_id',o.event_id,'walk_in',o.event_id IS NULL,'name',CASE WHEN o.event_id IS NULL THEN 'Sem reserva' ELSE e.name END,'time',CASE WHEN o.event_id IS NULL THEN (o.occupied_at AT TIME ZONE 'Europe/Lisbon')::time ELSE e.event_time END,'occupied_at',o.occupied_at,'order_active',exists(select 1 from public.qp_orders po where po.user_id=o.user_id and po.group_id=o.group_id and po.state='active')) ORDER BY o.group_id) FROM public.table_occupancy o JOIN public.table_groups g ON g.id=o.group_id AND g.user_id=o.user_id JOIN layout l ON l.id=g.layout_id AND l.user_id=g.user_id LEFT JOIN public.events e ON e.id=o.event_id AND e.user_id=o.user_id WHERE o.released_at IS NULL AND o.invalidated_at IS NULL AND (NOT state.closed OR exists(select 1 from public.qp_orders po where po.user_id=o.user_id and po.group_id=o.group_id and po.state='active'))),'[]'::jsonb),
+ 'occupancies',coalesce((SELECT jsonb_agg(jsonb_build_object('id',o.id,'group_id',o.group_id,'event_id',o.event_id,'walk_in',o.event_id IS NULL,'name',CASE WHEN o.event_id IS NULL THEN 'Sem reserva' ELSE e.name END,'time',CASE WHEN o.event_id IS NULL THEN (o.occupied_at AT TIME ZONE 'Europe/Lisbon')::time ELSE e.event_time END,'occupied_at',o.occupied_at,'order_active',exists(select 1 from public.qp_orders po where po.user_id=o.user_id and po.group_id=o.group_id and po.state='active'),'draft_pending',qp_orders_private.has_draft_claim(o.group_id)) ORDER BY o.group_id) FROM public.table_occupancy o JOIN public.table_groups g ON g.id=o.group_id AND g.user_id=o.user_id JOIN layout l ON l.id=g.layout_id AND l.user_id=g.user_id LEFT JOIN public.events e ON e.id=o.event_id AND e.user_id=o.user_id WHERE o.released_at IS NULL AND o.invalidated_at IS NULL AND (NOT state.closed OR exists(select 1 from public.qp_orders po where po.user_id=o.user_id and po.group_id=o.group_id and po.state='active') OR qp_orders_private.has_draft_claim(o.group_id))),'[]'::jsonb),
  'pending',coalesce((SELECT jsonb_agg(jsonb_build_object('id',e.id,'group_id',e.table_group_id,'number',e.table_number,'name',e.name,'time',e.event_time,'people',e.people_count,'updated_at',e.updated_at,'service_status',e.service_status) ORDER BY e.event_time,e.id) FROM public.events e WHERE e.user_id=auth.uid() AND e.type='reserva' AND e.event_date=p_date AND (CASE WHEN e.event_time<TIME '15:00' THEN 'lunch' ELSE 'dinner' END)=p_service AND NOT e.completed AND e.deleted_at IS NULL),'[]'::jsonb))
  FROM base,cut,state WHERE auth.uid() IS NOT NULL AND p_date IS NOT NULL AND p_service IN ('lunch','dinner')
 $function$;
