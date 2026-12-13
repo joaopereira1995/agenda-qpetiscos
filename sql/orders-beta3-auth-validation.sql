@@ -5,7 +5,7 @@ declare u uuid; d uuid; o public.qp_orders%rowtype; l public.table_layouts%rowty
 begin
  select user_id into strict u from public.devices where platform='system' limit 1;
  select id into strict d from public.devices where user_id=u and platform<>'system' limit 1;
- select p.* into strict o from public.qp_orders p join public.table_groups g on g.id=p.group_id and g.user_id=p.user_id join public.table_layouts l on l.id=g.layout_id and l.user_id=p.user_id where p.user_id=u and p.state='active' and l.closed_at is not null limit 1;
+ select p.* into strict o from public.qp_orders p join public.table_groups g on g.id=p.group_id and g.user_id=p.user_id join public.table_layouts ll on ll.id=g.layout_id and ll.user_id=p.user_id where p.user_id=u and p.state='active' and ll.closed_at is not null limit 1;
  select ll.* into strict l from public.table_layouts ll join public.table_groups g on g.layout_id=ll.id and g.user_id=ll.user_id where g.id=o.group_id;
  perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
  perform set_config('qa.device',d::text,true);perform set_config('qa.order',o.id::text,true);perform set_config('qa.group',o.group_id::text,true);perform set_config('qa.date',l.service_date::text,true);perform set_config('qa.service',l.service,true);
