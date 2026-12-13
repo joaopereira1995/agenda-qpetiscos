@@ -10,7 +10,7 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=public.qp_perf_require_actor(p_device,p_profile);
  o public.qp_orders%rowtype; src public.table_groups%rowtype; dst public.table_groups%rowtype;
  l public.table_layouts%rowtype; old_occ public.table_occupancy%rowtype; prior public.qp_order_revisions%rowtype;
- t timestamptz; new_occ uuid; meta jsonb; signature jsonb; result jsonb;
+ t timestamptz; new_occ uuid; associated_events uuid[]; meta jsonb; signature jsonb; result jsonb;
 begin
  if p_action is null or p_action not in ('transfer','reopen') or p_order is null or p_target is null or p_layout_revision is null or p_order_revision is null or p_request is null or (p_action='transfer' and p_occupancy is null) or (p_action='reopen' and p_occupancy is not null) then
   raise exception 'QP_ADVANCED_INVALID' using errcode='22023';
@@ -50,9 +50,13 @@ begin
   if old_occ.id is null then raise exception 'QP_OCCUPANCY_HISTORY_REQUIRED' using errcode='23514';end if;
   if old_occ.event_id is not null and (not exists(select 1 from public.events where id=old_occ.event_id and user_id=u and table_group_id=src.id and type='reserva' and completed and not auto_completed and deleted_at is null) or exists(select 1 from public.table_occupancy where user_id=u and event_id=old_occ.event_id and released_at is null)) then raise exception 'QP_RESERVATION_CHANGED' using errcode='40001';end if;
  end if;
+ select coalesce(array_agg(distinct event_id),'{}'::uuid[]) into associated_events from (select old_occ.event_id where old_occ.event_id is not null union select r.event_id from qp_orders_private.occupancy_reservations r where r.user_id=u and r.occupancy_id=old_occ.id) q(event_id);
+ if exists(select 1 from unnest(associated_events) z(event_id) where not exists(select 1 from public.events e where e.id=z.event_id and e.user_id=u and e.completed and not e.auto_completed and e.deleted_at is null and e.type='reserva' and e.table_group_id in(src.id,dst.id))) then raise exception 'QP_RESERVATION_CHANGED' using errcode='40001';end if;
+ if p_action='transfer' then update public.events set table_group_id=dst.id,table_number=dst.table_number,updated_by=p_device,updated_by_profile=p_profile,profile_action_id=p_request where id=any(associated_events) and user_id=u and table_group_id is distinct from dst.id;end if;
  insert into public.table_occupancy(user_id,group_id,event_id,occupied_at,predecessor_id,event_snapshot,group_snapshot,occupied_by)
  values(u,dst.id,old_occ.event_id,case when p_action='transfer' then old_occ.occupied_at else t end,null,old_occ.event_snapshot,
  jsonb_build_object('id',dst.id,'number',dst.table_number,'layout_id',l.id,'members',(select jsonb_agg(jsonb_build_object('unit_id',m.unit_id,'x',m.x,'y',m.y,'rotation',m.rotation) order by m.unit_id) from public.table_group_members m where m.user_id=u and m.group_id=dst.id)),p_device) returning id into new_occ;
+ insert into qp_orders_private.occupancy_reservations(user_id,occupancy_id,event_id) select u,new_occ,event_id from unnest(associated_events) z(event_id);
  update public.qp_orders set group_id=dst.id,state='active',revision=revision+1,updated_at=now() where id=o.id and user_id=u returning * into o;
  update public.table_layouts set revision=revision+1 where id=l.id and user_id=u returning * into l;
  result:=jsonb_build_object('id',o.id,'revision',o.revision,'group_id',dst.id,'occupancy_id',new_occ,'layout_revision',l.revision,'total_cents',o.total_cents);

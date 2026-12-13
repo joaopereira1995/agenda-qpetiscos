@@ -64,7 +64,7 @@ begin
  if not exists(select 1 from qp_orders_private.edit_locks where user_id=u and group_id=p_group and device_id=p_device and token=p_token and expires_at>clock_timestamp()) then raise exception 'QP_ORDER_LOCKED' using errcode='55P03'; end if;
  select * into prior from public.qp_order_revisions where user_id=u and request_id=p_request;
  if found then
-  if prior.device_id<>p_device or not exists(select 1 from public.qp_orders where id=prior.order_id and user_id=u and group_id=p_group) then raise exception 'QP_REQUEST_CONFLICT' using errcode='22023'; end if;
+  if prior.operation<>'submit' or prior.device_id<>p_device or not exists(select 1 from public.qp_orders where id=prior.order_id and user_id=u and group_id=p_group) then raise exception 'QP_REQUEST_CONFLICT' using errcode='22023'; end if;
   return jsonb_build_object('id',prior.order_id,'revision',prior.revision,'lines',prior.lines,'total_cents',prior.total_cents,'notes',prior.notes);
  end if;
  select * into g from public.table_groups where id=p_group and user_id=u and retired_at is null;
@@ -155,14 +155,15 @@ CREATE OR REPLACE FUNCTION public.qp_order_directory(p_state text, p_date date, 
  SET search_path TO ''
 AS $function$
  select coalesce(jsonb_agg(to_jsonb(x) order by x.updated_at desc,x.id),'[]'::jsonb) from (
- select o.id,o.group_id,o.state,o.lines,o.notes,o.total_cents,o.updated_at,(select r.author_profile from public.qp_order_revisions r where r.user_id=o.user_id and r.order_id=o.id and r.operation='submit' order by r.revision desc limit 1) author_profile,g.table_number,l.service_date,l.service,
+ select o.id,o.group_id,o.state,o.lines,o.notes,o.total_cents,o.updated_at,(select r.author_profile from public.qp_order_revisions r where r.user_id=o.user_id and r.order_id=o.id and r.operation in ('submit','transfer','reopen','join','split','merged','renumber') order by r.revision desc limit 1) author_profile,coalesce(g.table_number,(g.retired_snapshot->>'number')::int) table_number,l.service_date,l.service,
  (select t.id from public.table_occupancy t where t.user_id=o.user_id and t.group_id=o.group_id and t.released_at is null and t.invalidated_at is null limit 1) occupancy_id,
+ (select coalesce(jsonb_agg(jsonb_build_object('action',r.operation,'at',r.created_at,'profile',r.author_profile,'from',r.operation_data->'from','to',r.operation_data->'to','source_orders',r.operation_data->'source_orders','destination_order',r.operation_data->'destination_order') order by r.revision),'[]') from public.qp_order_revisions r where r.user_id=o.user_id and r.order_id=o.id and r.operation in ('transfer','reopen','join','split','merged','renumber','close')) operation_history,
  l.revision layout_revision,o.revision order_revision,(l.closed_at is not null or statement_timestamp()>=((l.service_date+case when l.service='lunch' then time '15:00' else time '22:00' end) at time zone 'Europe/Lisbon')) service_closed,
  (o.state='closed' and g.retired_at is null and l.closed_at is null and l.geometry_version=2 and l.service_date=(statement_timestamp() at time zone 'Europe/Lisbon')::date and (statement_timestamp() at time zone 'Europe/Lisbon')::time<case when l.service='lunch' then time '15:00' else time '22:00' end and (l.service='lunch' or (statement_timestamp() at time zone 'Europe/Lisbon')::time>=time '15:00') and not exists(select 1 from public.qp_orders a where a.user_id=o.user_id and a.group_id=o.group_id and a.state='active') and not exists(select 1 from public.table_occupancy t where t.user_id=o.user_id and t.group_id=o.group_id and t.released_at is null) and not exists(select 1 from public.events e where e.user_id=o.user_id and e.type='reserva' and e.event_date=l.service_date and (case when e.event_time<time '15:00' then 'lunch' else 'dinner' end)=l.service and not e.completed and e.deleted_at is null and (e.table_group_id=g.id or (e.table_group_id is null and e.table_number=g.table_number))) and exists(select 1 from public.qp_order_revisions r where r.user_id=o.user_id and r.order_id=o.id and r.revision=o.revision and r.operation='close')) can_reopen,
  (o.state='active' and exists(select 1 from public.table_occupancy t where t.user_id=o.user_id and t.group_id=o.group_id and t.released_at is null and t.invalidated_at is null)) can_edit
  from public.qp_orders o join public.table_groups g on g.id=o.group_id and g.user_id=o.user_id join public.table_layouts l on l.id=g.layout_id and l.user_id=o.user_id
- where o.user_id=auth.uid() and o.state=p_state and (p_date is null or l.service_date=p_date) and (p_service is null or l.service=p_service)
- and (coalesce(trim(p_query),'')='' or position(lower(trim(p_query)) in lower('Mesa '||g.table_number::text||' '||o.lines::text))>0)
+ where o.user_id=auth.uid() and (o.state=p_state or (p_state='closed' and o.state='merged')) and (p_date is null or l.service_date=p_date) and (p_service is null or l.service=p_service)
+ and (coalesce(trim(p_query),'')='' or position(lower(trim(p_query)) in lower('Mesa '||coalesce(g.table_number::text,g.retired_snapshot->>'number','')||' '||o.lines::text||' '||coalesce((select string_agg('Mesa '||coalesce(r.operation_data->'from'->>'number','')||' Mesa '||coalesce(r.operation_data->'to'->>'number',''),' ') from public.qp_order_revisions r where r.user_id=o.user_id and r.order_id=o.id),'')))>0)
  order by o.updated_at desc,o.id limit 50 offset greatest(coalesce(p_offset,0),0)
  ) x
 $function$;
