@@ -34,7 +34,10 @@ jobs:
       - name: Configure SDK and isolated compile-only Firebase fixture
         shell: bash
         run: |
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0'
           test ! -f android-app/app/google-services.json
           cat > android-app/app/google-services.json <<'JSON'
           {"project_info":{"project_number":"123456789012","project_id":"qp-ci-compile-only"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:0123456789abcdef","android_client_info":{"package_name":"pt.qpetiscos.agenda.test"}},"api_key":[{"current_key":"AIzaSyCompileOnlyFixture000000000000000"}]}],"configuration_version":"1"}
