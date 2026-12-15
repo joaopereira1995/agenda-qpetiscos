@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const s=fs.readFileSync('core/app.js','utf8');
+new vm.Script(s);
+const cut=(start,end)=>{let a=s.indexOf(start),b=s.indexOf(end,a);assert(a>=0&&b>a);return s.slice(a,b)};
+const {gate,pollDue,pollInterval,cacheFactory}=new Function(cut('function qpCreateRefreshGate','const qpRefreshScope')+cut('function qpPollDue','let qpRealtimeReady')+cut('function qpCreateScopedCache','const qpNoteDeviceCache')+';return {gate:qpCreateRefreshGate,pollDue:qpPollDue,pollInterval:qpAgendaPollInterval,cacheFactory:qpCreateScopedCache}')();
+let scope='A',calls=0;
+const g=gate(async()=>{calls++},()=>scope);
+await Promise.all(Array.from({length:100},()=>g()));assert.equal(calls,1);
+let unlock;const wait=new Promise(r=>unlock=r);let runs=0,active=0,max=0;
+const g2=gate(async()=>{runs++;active++;max=Math.max(max,active);if(runs===1)await wait;active--},()=>scope);
+const first=g2();await Promise.resolve();const second=Array.from({length:100},()=>g2());unlock();await Promise.all([first,...second]);assert.equal(runs,2);assert.equal(max,1);
+let now=500,cacheCalls=0;const cache=cacheFactory(60000,()=>now),load=async()=>++cacheCalls;await cache.read('A',load);now+=20000;await cache.read('A',load);assert.equal(cacheCalls,1);await cache.read('B',load);assert.equal(cacheCalls,2);cache.invalidate();await cache.read('B',load);assert.equal(cacheCalls,3);
+now+=60000;await cache.read('B',load);assert.equal(cacheCalls,4);
+function cycles(interval,phase,tick){let last=phase,count=0,maxGap=0;for(let t=tick;t<=3600000;t+=tick){if(pollDue(last,t,interval)){maxGap=Math.max(maxGap,t-last);last=t+phase;count++}}return {count,maxGap}}
+const healthy=cycles(pollInterval(true,true,true),1,1000),degraded=cycles(pollInterval(false,true,true),1,1000);assert(healthy.maxGap<=61000);assert(degraded.maxGap<=31000);assert.equal(pollInterval(true,false,true),30000);assert.equal(pollInterval(true,true,false),30000);
+const tables=fs.readFileSync('android-app/app/src/main/java/pt/qpetiscos/agenda/TablesWidget.java','utf8'),widget=fs.readFileSync('android-app/app/src/main/java/pt/qpetiscos/agenda/WidgetAgenda.java','utf8');
+assert(tables.includes('Snapshot fresh=read(app,auth,sc)'));assert(tables.includes('sc.uid+"/"+sc.device+"/"+sc.id()'));assert(widget.includes('TablesWidget.sync(c,id,tablesCycle)'));
+console.log(JSON.stringify({syntax:'PASS',gateBurst:{before:100,after:calls},gateTrailing:{before:101,after:runs,max},healthy,degraded,cacheCalls,widgetStaticGuards:'PASS'}));
