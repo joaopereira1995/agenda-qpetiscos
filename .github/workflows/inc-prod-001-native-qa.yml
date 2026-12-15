@@ -37,23 +37,43 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/qp-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           test -x "$ANDROID_HOME/platform-tools/adb"
-          adb version
           test -e /dev/kvm
           sudo chmod 666 /dev/kvm
+          adb version
+          emulator -version
+          emulator -accel-check
+          adb start-server
           AVDMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager | sort -V | tail -n 1)
           echo no | "$AVDMANAGER" create avd --force -n qp-perf-qa -k 'system-images;android-35;google_apis;x86_64'
-          "$ANDROID_HOME/emulator/emulator" -avd qp-perf-qa -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim >/tmp/qp-emu.log 2>&1 &
-          trap 'adb emu kill || true' EXIT
-          timeout 180 adb wait-for-device
-          for i in $(seq 1 90); do
-            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
-            sleep 2
+          emulator -list-avds | grep -Fx qp-perf-qa
+          emulator -avd qp-perf-qa -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -memory 2048 -cores 2 -no-metrics > /tmp/qp-emu.log 2>&1 &
+          EMU_PID=$!
+          cleanup() {
+            code=$?
+            if [ "$code" -ne 0 ]; then
+              echo 'Emulator diagnostics:'
+              tail -n 150 /tmp/qp-emu.log || true
+              adb devices -l || true
+            fi
+            adb -s emulator-5554 emu kill || true
+            kill "$EMU_PID" 2>/dev/null || true
+            exit "$code"
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 120); do
+            kill -0 "$EMU_PID" 2>/dev/null || { echo 'Emulator process exited'; exit 1; }
+            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then break; fi
+            sleep 3
           done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-          adb install android-app/app/build/outputs/apk/debug/app-debug.apk
-          adb install android-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          adb shell am instrument -w pt.qpetiscos.agenda.test.test/pt.qpetiscos.agenda.WidgetDesignInstrumentation | tee /tmp/qp-native-qa.txt
+          test "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb -s emulator-5554 shell input keyevent 82
+          adb -s emulator-5554 install android-app/app/build/outputs/apk/debug/app-debug.apk
+          adb -s emulator-5554 install android-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb -s emulator-5554 shell am instrument -w pt.qpetiscos.agenda.test.test/pt.qpetiscos.agenda.WidgetDesignInstrumentation | tee /tmp/qp-native-qa.txt
           grep -q 'B962_NATIVE_QA_PASS' /tmp/qp-native-qa.txt
           ! grep -q 'B962_NATIVE_QA_FAIL' /tmp/qp-native-qa.txt
