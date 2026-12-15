@@ -1,0 +1,56 @@
+name: INC-PROD-001 Android isolated native QA
+on:
+  push:
+    branches: ['hotfix/0.12.2-performance']
+    paths:
+      - '.github/workflows/inc-prod-001-native-qa.yml'
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.ref == 'refs/heads/hotfix/0.12.2-performance'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Configure SDK and compile-only fixture
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test ! -f android-app/app/google-services.json
+          cat > android-app/app/google-services.json <<'JSON'
+          {"project_info":{"project_number":"123456789012","project_id":"qp-ci-compile-only"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:0123456789abcdef","android_client_info":{"package_name":"pt.qpetiscos.agenda.test"}},"api_key":[{"current_key":"compile-only-placeholder-not-a-credential"}]}],"configuration_version":"1"}
+          JSON
+      - name: Build native QA instrumentation
+        working-directory: android-app
+        run: gradle --no-daemon -PqpBeta=true :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Run native widget QA in disposable emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+          AVDMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager | sort -V | tail -n 1)
+          echo no | "$AVDMANAGER" create avd --force -n qp-perf-qa -k 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd qp-perf-qa -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim >/tmp/qp-emu.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 90); do
+            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb install android-app/app/build/outputs/apk/debug/app-debug.apk
+          adb install android-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb shell am instrument -w pt.qpetiscos.agenda.test.test/pt.qpetiscos.agenda.WidgetDesignInstrumentation | tee /tmp/qp-native-qa.txt
+          grep -q 'B962_NATIVE_QA_PASS' /tmp/qp-native-qa.txt
+          ! grep -q 'B962_NATIVE_QA_FAIL' /tmp/qp-native-qa.txt
