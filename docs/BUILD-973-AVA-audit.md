@@ -36,3 +36,9 @@ Isolated run 49132287683: 8 transfer/confirmation scenarios, 12 actual browser p
 AVA trace: 001 audit; 002–003 transfer and targets; 004–009 join, merge, split, destination, renumber, reservations; 010–011 kitchen and history; 012 reopen; 013 concurrency, drafts, request idempotency; 014 Web/Android shared UI and widget routing; 015 SQL/security/regression; 016 publication gate. QA-973-01–04 transfer; 05–08 join/merge; 09–12 split/geometry; 13–16 reservation/occupancy/renumber; 17–20 kitchen/history; 21–24 concurrency/recovery; 25–28 reopen/security/regression. Retain individual acceptance as a separate exercise, no automatic PASS for unexecuted tests.
 
 Compatibility: local drafts created before a server claim existed cannot be discovered retroactively. Update all TEST devices to Build 973 and review any outstanding legacy local draft. An old v2 client can register a conservative claim but cannot clear it with the v3 clean confirmation; use the updated origin device. A draft held by a disconnected device is not silently discarded. Reopen is restricted to the same eligible open service with the original free group. No Beta 4 work or production access.
+
+## TEST reconciliation, 15 December 2026
+
+Build 973 application baseline remains d4f7a22. TEST migration 20261215150017 records the existing installation of the seven modules above. It checks 23 function definitions, private tables, reservation trigger and history protections. It is a checkpoint for an existing TEST database, not an installer. Do not replay the seven scripts or apply this checkpoint to PROD. No application data rollback is required.
+
+The isolated orders-session-recovery test covers simultaneous acquisition, offline draft recovery, stale revision isolation, a lost reply, unavailable storage and a late acquisition after closing. It uses simulated RPC and independent client storage. Physical Android widget and live cross-device acceptance remain open. No Beta 4.
