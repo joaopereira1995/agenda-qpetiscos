@@ -85,6 +85,17 @@ jobs:
           done
           test "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb -s emulator-5554 shell input keyevent 82
+          # Wait for the Android connectivity service, not just boot completion.
+          adb -s emulator-5554 shell svc wifi enable
+          adb -s emulator-5554 shell svc data enable
+          adb -s emulator-5554 shell cmd connectivity airplane-mode disable
+          for i in $(seq 1 40); do
+            adb -s emulator-5554 shell dumpsys connectivity > /tmp/qp-connectivity.txt
+            if grep -Eq 'Active default network: [0-9]+' /tmp/qp-connectivity.txt; then break; fi
+            sleep 3
+          done
+          grep -E 'Active default network:|NetworkAgentInfo|Capabilities:' /tmp/qp-connectivity.txt | head -n 25 || true
+          grep -Eq 'Active default network: [0-9]+' /tmp/qp-connectivity.txt
           adb -s emulator-5554 install android-app/app/build/outputs/apk/debug/app-debug.apk
           adb -s emulator-5554 install android-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           adb -s emulator-5554 shell am instrument -w pt.qpetiscos.agenda.test.test/pt.qpetiscos.agenda.WidgetDesignInstrumentation | tee /tmp/qp-native-qa.txt
