@@ -65,7 +65,23 @@ public final class TablesWidget extends AppWidgetProvider {
     private static void store(Context c,int id,Scope sc,Snapshot snap)throws IOException{if(!owns(c,id)||!sc.same(new Scope(c,id)))throw new IOException("SESSION_REQUIRED");if(!prefs(c).edit().putString(key(id,"scope"),sc.id()).putString(key(id,"uid"),sc.uid).putString(key(id,"device"),sc.device).putString(key(id,"data"),snap.data.toString()).putLong(key(id,"elapsed"),SystemClock.elapsedRealtime()).putLong(key(id,"wall"),System.currentTimeMillis()).putBoolean(key(id,"ok"),true).remove(key(id,"error")).commit())throw new IOException("CACHE_FAILED");}
     private static JSONObject rpc(Context c,JSONObject auth,String name,JSONObject args)throws Exception{if(!Arrays.asList("qp_b6_read","qp_g2_widget_occupy","qp_g2_widget_release","qp_g2_arrive").contains(name))throw new IOException("RPC_DENIED");return new JSONObject(WidgetAgenda.requestEndpoint(c,auth,"rpc/"+name,"POST",args));}
     private static Snapshot read(Context c,JSONObject auth,Scope sc)throws Exception{if(!sc.uid.equals(auth.optString("uid"))||!sc.device.equals(auth.optString("device")))throw new IOException("SESSION_REQUIRED");return new Snapshot(rpc(c,auth,"qp_b6_read",sc.args()),sc);}
-    static String sync(Context c,int id){Scope sc=new Scope(c,id);try{if(sc.uid.isEmpty()||sc.device.isEmpty())throw new IOException("SESSION_REQUIRED");JSONObject auth=WidgetAgenda.session(c);Snapshot s=read(c,auth,sc);if(!WidgetAgenda.cycleAllowed())return "Sincronização interrompida";store(c,id,sc,s);render(c,id);return "";}catch(Exception e){String msg=WidgetAgenda.issue(e);if(owns(c,id)&&sc.same(new Scope(c,id))){prefs(c).edit().putBoolean(key(id,"ok"),false).putString(key(id,"error"),msg).apply();render(c,id);}return msg;}}
+    // B05: share successful snapshots only within one render cycle, never for human actions.
+    static final class ReadCycle {
+        private final HashMap<String,Snapshot> snapshots=new HashMap<>();
+        private final HashMap<String,Long> fetchedAt=new HashMap<>();
+        Snapshot readOnce(Context c,Scope sc)throws Exception{
+            String key=sc.uid+"/"+sc.device+"/"+sc.id();
+            long now=SystemClock.elapsedRealtime();
+            Snapshot cached=snapshots.get(key);Long at=fetchedAt.get(key);
+            if(cached!=null&&at!=null&&now>=at&&now-at<=1000&&Instant.now().isBefore(cached.cutoff)&&sc.uid.equals(account(c))&&sc.device.equals(device(c)))return cached;
+            long began=SystemClock.elapsedRealtime();
+            Snapshot result=read(c,WidgetAgenda.session(c),sc);
+            if(!WidgetAgenda.cycleAllowed()||!sc.uid.equals(account(c))||!sc.device.equals(device(c)))throw new IOException("SESSION_REQUIRED");
+            snapshots.put(key,result);fetchedAt.put(key,began);return result;
+        }
+    }
+    static String sync(Context c,int id){return sync(c,id,new ReadCycle());}
+    static String sync(Context c,int id,ReadCycle cycle){Scope sc=new Scope(c,id);try{if(sc.uid.isEmpty()||sc.device.isEmpty())throw new IOException("SESSION_REQUIRED");Snapshot s=cycle.readOnce(c,sc);if(!WidgetAgenda.cycleAllowed())return "Sincronização interrompida";store(c,id,sc,s);render(c,id);return "";}catch(Exception e){String msg=WidgetAgenda.issue(e);if(owns(c,id)&&sc.same(new Scope(c,id))){prefs(c).edit().putBoolean(key(id,"ok"),false).putString(key(id,"error"),msg).apply();render(c,id);}return msg;}}
     static long lastSync(Context c,int id){return prefs(c).getLong(key(id,"wall"),0);}
     static void cachedRender(Context c){for(int id:ids(c))render(c,id);scheduleBoundary(c);}
     static void clear(Context c){prefs(c).edit().clear().commit();}
