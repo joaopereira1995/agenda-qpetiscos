@@ -37,6 +37,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          adb version
           test -e /dev/kvm
           sudo chmod 666 /dev/kvm
           AVDMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager | sort -V | tail -n 1)
