@@ -1,0 +1,68 @@
+name: INC-PROD-001 isolated Android functional candidate
+on:
+  push:
+    branches: ['hotfix/0.12.2-performance']
+    paths:
+      - '.github/workflows/inc-prod-001-android-validation.yml'
+permissions:
+  contents: read
+jobs:
+  android:
+    if: github.ref == 'refs/heads/hotfix/0.12.2-performance'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Configure SDK
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Restore existing TEST-only Firebase configuration
+        env:
+          FIREBASE_CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON_TEST_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_CONFIG"
+          test ! -f android-app/app/google-services.json
+          printf '%s' "$FIREBASE_CONFIG" | base64 --decode > android-app/app/google-services.json
+          python3 - <<'PY'
+          import json
+          with open('android-app/app/google-services.json') as f:
+              cfg=json.load(f)
+          assert cfg['project_info']['project_id']=='agenda-qpetiscos-test', 'Firebase environment mismatch'
+          packages={c['client_info']['android_client_info']['package_name'] for c in cfg['client']}
+          assert 'pt.qpetiscos.agenda.test' in packages and 'pt.qpetiscos.agenda' not in packages, 'Firebase package mismatch'
+          print('Existing TEST-only Firebase environment and package verified')
+          PY
+      - name: Compile isolated Android candidate
+        working-directory: android-app
+        run: gradle --no-daemon -PqpBeta=true :app:assembleDebug
+      - name: Verify package and prepare separate-device artifact
+        run: |
+          set -euo pipefail
+          APK=android-app/app/build/outputs/apk/debug/app-debug.apk
+          test -f "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "^package: name='pt.qpetiscos.agenda.test' "
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
+          mkdir -p perf-android
+          cp "$APK" perf-android/QPetiscos-FASE-B-TEST-debug.apk
+          printf '%s\n' 'Apenas em emulador ou dispositivo separado, sem a Beta 3 instalada.' 'Não desinstalar nem substituir a Beta 3. Não usar credenciais PROD.' 'Candidato TEST, configuração Firebase TEST existente, assinatura debug.' > perf-android/LEIA-ME.txt
+          (cd perf-android && sha256sum QPetiscos-FASE-B-TEST-debug.apk > SHA256SUMS)
+      - name: Remove Firebase source configuration
+        if: always()
+        run: rm -f android-app/app/google-services.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QPetiscos-FASE-B-Android-TEST-isolado
+          path: perf-android/
+          retention-days: 3
+          if-no-files-found: error
